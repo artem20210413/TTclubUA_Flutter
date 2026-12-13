@@ -20,6 +20,18 @@ import '../../Storage/Auth/ChangePasswordDto.dart';
 //   };
 // }
 
+/// Сервер обмежує кількість спроб входу (throttle) і повертає 429.
+/// Повертає зрозуміле повідомлення для користувача, або null, якщо це не 429.
+String? tooManyAttemptsMessage(http.Response response) {
+  if (response.statusCode != 429) return null;
+
+  final retryAfter = int.tryParse(response.headers['retry-after'] ?? '');
+  if (retryAfter != null && retryAfter > 0) {
+    return 'Забагато спроб. Спробуйте ще раз через $retryAfter с';
+  }
+  return 'Забагато спроб. Спробуйте ще раз трохи згодом';
+}
+
 Future API_LOGIN(String login, String password) async {
   final response = await http.post(
     Uri.parse(URL_LOGIN),

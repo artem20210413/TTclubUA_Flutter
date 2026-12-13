@@ -63,7 +63,11 @@ class _LoginTgCodeScreenState extends State<LoginTgCodeScreen> {
       MessageModule(context, 'Код повторно надіслано в Telegram!', MessageType.success);
       _startTimer();
     } else {
-      MessageModule(context, 'Не вдалося надіслати код', MessageType.error);
+      MessageModule(
+        context,
+        tooManyAttemptsMessage(res) ?? 'Не вдалося надіслати код',
+        MessageType.error,
+      );
     }
 
     if (mounted) setState(() => _isLoading = false);
@@ -87,7 +91,11 @@ class _LoginTgCodeScreenState extends State<LoginTgCodeScreen> {
 
       Navigator.pushReplacementNamed(context, '/nav');
     } else {
-      MessageModule(context, 'Невірний код', MessageType.error);
+      MessageModule(
+        context,
+        tooManyAttemptsMessage(res) ?? 'Невірний код',
+        MessageType.error,
+      );
     }
 
     if (mounted) setState(() => _isLoading = false);

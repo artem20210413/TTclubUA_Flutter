@@ -54,6 +54,9 @@ class _LoginPhonePasswordScreenState extends State<LoginPhonePasswordScreen> {
       await UserStorage.saveToken(responseData['data']['token']);
       await UserStorage.saveUserInfo(responseData['data']['user']);
       Navigator.pushReplacementNamed(context, '/nav');
+    } else if (response.statusCode == 429) {
+      MessageModule(
+          context, tooManyAttemptsMessage(response)!, MessageType.error);
     } else if (response.statusCode == 500) {
       MessageModule(
           context,

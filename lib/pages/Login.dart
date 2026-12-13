@@ -95,6 +95,8 @@ class _LoginState extends State<Login> {
         if (result is String && mounted) {
           setState(() => _phone = _stripPlus(result));
         }
+      } else if (res.statusCode == 429) {
+        MessageModule(context, tooManyAttemptsMessage(res)!, MessageType.error);
       } else if (res.statusCode < 500) {
         final text = json.decode(res.body);
         MessageModule(
