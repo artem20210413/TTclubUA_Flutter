@@ -37,7 +37,7 @@ class _AdminState extends State<Admin> {
   var isLoadingExcel = false;
 
   /// Moderators (copywriter roles) can open the panel too, but only admins
-  /// see user search, approvals, costs, statistics and the Excel export.
+  /// see user search, approvals, costs and the Excel export.
   bool _isAdmin = false;
   bool _isAccessLoaded = false;
 
@@ -212,20 +212,19 @@ class _AdminState extends State<Admin> {
                 );
               },
             ),
-            if (_isAdmin)
-              TileButton(
-                icon: Icons.show_chart,
-                title: 'Статистика',
-                iconColor: Colors.white,
-                isLoading: isLoadingExcel,
-                // onTap: () => {_export_users()},
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) =>
-                          SystemPage()), // Переход на экран публикаций
-                ),
+            TileButton(
+              icon: Icons.show_chart,
+              title: 'Статистика',
+              iconColor: Colors.white,
+              isLoading: isLoadingExcel,
+              // onTap: () => {_export_users()},
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) =>
+                        SystemPage()), // Переход на экран публикаций
               ),
+            ),
             if (_isAdmin)
               TileButton(
                 icon: Icons.download_sharp,
