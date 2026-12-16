@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:tt_club_ua/api/routs.dart';
 import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 import 'dart:convert';
 
 import '../../Storage/Auth/ChangePasswordDto.dart';
@@ -33,7 +34,7 @@ String? tooManyAttemptsMessage(http.Response response) {
 }
 
 Future API_LOGIN(String login, String password) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_LOGIN),
     headers: HEADERS(),
     body: jsonEncode(<String, String>{
@@ -46,7 +47,7 @@ Future API_LOGIN(String login, String password) async {
 }
 
 Future API_LOGIN_TG_VERIFY(String phone, String code) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_LOGIN_TG_VERIFY),
     headers: HEADERS(),
     body: jsonEncode(<String, String>{
@@ -59,7 +60,7 @@ Future API_LOGIN_TG_VERIFY(String phone, String code) async {
 }
 
 Future API_LOGIN_TG_SEND_CODE(String phone) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_LOGIN_TG_SEND_CODE),
     headers: HEADERS(),
     body: jsonEncode(<String, String>{
@@ -71,7 +72,7 @@ Future API_LOGIN_TG_SEND_CODE(String phone) async {
 }
 
 Future<void> API_LOGOUT(String? token) async {
-  await http.post(
+  await api.post(
     Uri.parse(URL_LOGOUT),
     headers: HEADERS(token),
   );
@@ -79,14 +80,14 @@ Future<void> API_LOGOUT(String? token) async {
 
 Future API_AUTH_CHECK(String? token) async {
   // print(URL_USER);
-  final response = await http.get(Uri.parse(URL_USER), headers: HEADERS(token));
+  final response = await api.get(Uri.parse(URL_USER), headers: HEADERS(token));
   // return response.statusCode == 200;
   return response;
 }
 
 Future<http.Response> API_CHANGE_PASSWORD(
     String? token, ChangePasswordDto dto) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_CHANGE_PASSWORD),
     headers: HEADERS(token),
     body: jsonEncode(dto.toJson()),
@@ -97,7 +98,7 @@ Future<http.Response> API_CHANGE_PASSWORD(
 }
 
 Future<http.Response> API_DELETE_ACCOUNT(String? token) async {
-  final response = await http.delete(
+  final response = await api.delete(
     Uri.parse(URL_DELETE_ACCOUNT),
     headers: HEADERS(token),
   );

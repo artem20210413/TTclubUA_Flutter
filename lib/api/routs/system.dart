@@ -1,9 +1,9 @@
 import 'package:tt_club_ua/api/routs.dart';
-import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 
 Future API_SYSTEM_USER_STATS(String? token) async {
   final response =
-      await http.get(Uri.parse(URL_SYSTEM_USER_STATS), headers: HEADERS(token));
+      await api.get(Uri.parse(URL_SYSTEM_USER_STATS), headers: HEADERS(token));
 
   return response;
 }

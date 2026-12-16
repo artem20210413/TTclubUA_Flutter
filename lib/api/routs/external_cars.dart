@@ -1,5 +1,6 @@
 import 'package:tt_club_ua/api/routs.dart';
 import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 import 'package:tt_club_ua/api/routs/Dto/Event/EventDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Finance/FinanceDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Goods/GoodsDto.dart';
@@ -25,7 +26,7 @@ Future<http.Response> EXTERNAL_CARS_LIST(
   );
 
   // Виконуємо запит
-  final response = await http.get(uri, headers: HEADERS(token));
+  final response = await api.get(uri, headers: HEADERS(token));
 
   print('Request URL: $uri');
 
@@ -34,7 +35,7 @@ Future<http.Response> EXTERNAL_CARS_LIST(
 
 Future<http.Response> EXTERNAL_CARS_FILTER(String? token) async {
   final uri = Uri.parse(URL_EXTERNAL_CARS_FILTERS);
-  final response = await http.get(uri, headers: HEADERS(token));
+  final response = await api.get(uri, headers: HEADERS(token));
 
   return response;
 }

@@ -1,5 +1,6 @@
 import 'package:tt_club_ua/api/routs.dart';
 import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 import 'package:tt_club_ua/api/routs/Dto/Finance/FinanceDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Goods/GoodsDto.dart';
 import 'dart:convert';
@@ -9,7 +10,7 @@ import 'package:tt_club_ua/api/routs/Dto/User/UserUpdateDto.dart';
 import '../../Storage/Search/ImageUrlDto.dart';
 
 Future<http.Response> GOODS_UPLOAD(String? token, GoodsDto dto) async {
-  final response = await http.put(
+  final response = await api.put(
     Uri.parse(URL_GOODS_UPDATE.replaceAll('{goods}', dto.id.toString())),
     headers: HEADERS(token),
     body: jsonEncode(dto.toJson()),
@@ -19,7 +20,7 @@ Future<http.Response> GOODS_UPLOAD(String? token, GoodsDto dto) async {
 }
 
 Future<http.Response> GOODS_CREATE(String? token, GoodsDto dto) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_GOODS_CREATE),
     headers: HEADERS(token),
     body: jsonEncode(dto.toJson()),
@@ -35,7 +36,7 @@ Future<http.Response> GOODS_LIST(String? token, String? title,
     'page': page.toString(),
     if (onlyActive != null) 'active': onlyActive ? '1' : '0'
   });
-  final response = await http.get(uri, headers: HEADERS(token));
+  final response = await api.get(uri, headers: HEADERS(token));
 
   // print('Response status: ${response.statusCode}');
   // print('Response body: ${jsonDecode(response.body)}');
@@ -75,7 +76,7 @@ Future<http.Response> GOODS_IMAGE_DELETE(
       .replaceAll('{goods}', itemId.toString())
       .replaceAll('{mediaId}', dto.id.toString());
 
-  final response = await http.delete(
+  final response = await api.delete(
     Uri.parse(url),
     headers: HEADERS(token),
   );
@@ -86,7 +87,7 @@ Future<http.Response> GOODS_IMAGE_DELETE(
 Future<http.Response> GOODS_PURCHASE_REQUEST(
     String? token, int goodsId, String? description) async {
   final trimmedDescription = description?.trim();
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_GOODS_PURCHASE_REQUEST),
     headers: HEADERS(token),
     body: jsonEncode({

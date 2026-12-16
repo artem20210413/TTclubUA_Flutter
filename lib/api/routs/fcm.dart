@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:tt_club_ua/api/routs.dart';
-import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 
 Future API_FCM_TOKEN_SEND(String? token, String fcmToken) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_FCM_TOKEN),
     headers: HEADERS(token),
     body: jsonEncode(<String, String>{
@@ -16,7 +16,7 @@ Future API_FCM_TOKEN_SEND(String? token, String fcmToken) async {
 }
 
 Future API_FCM_TOGGLE(String? token, String fcmToken, int active) async {
-  final response = await http.patch(
+  final response = await api.patch(
     Uri.parse(URL_FCM_TOGGLE),
     headers: HEADERS(token),
     body: jsonEncode(<String, String>{

@@ -1,5 +1,6 @@
 import 'package:tt_club_ua/api/routs.dart';
 import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 import 'package:tt_club_ua/api/routs/Dto/Finance/FinanceDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Goods/GoodsDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Partners/PartnerDto.dart';
@@ -25,7 +26,7 @@ Future<http.Response> PARTNERS_PROMOTIONS_LIST(
     if (activeNow != null) 'active_now': activeNow ? '1' : '0',
     if (search != null) 'search': search
   });
-  final response = await http.get(uri, headers: HEADERS(token));
+  final response = await api.get(uri, headers: HEADERS(token));
 
   // print('uri: ${uri}');
   // print('Response status: ${response.statusCode}');
@@ -36,7 +37,7 @@ Future<http.Response> PARTNERS_PROMOTIONS_LIST(
 
 Future<http.Response> PARTNERS_PROMOTIONS_CREATE(
     String? token, PromotionDto dto) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_PARTNERS_PROMOTIONS_CREATE
         .replaceAll('{partner}', dto.partnerId.toString())),
     headers: HEADERS(token),
@@ -48,7 +49,7 @@ Future<http.Response> PARTNERS_PROMOTIONS_CREATE(
 
 Future<http.Response> PARTNERS_PROMOTIONS_DESTROY(
     String? token, PromotionDto dto) async {
-  final response = await http.delete(
+  final response = await api.delete(
     Uri.parse(URL_PARTNERS_PROMOTIONS_DESTROY
         .replaceAll('{partner}', dto.partnerId.toString())
         .replaceAll('{promotion}', dto.id.toString())
@@ -61,7 +62,7 @@ Future<http.Response> PARTNERS_PROMOTIONS_DESTROY(
 
 Future<http.Response> PARTNERS_PROMOTIONS_UPLOAD(
     String? token, PromotionDto dto) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_PARTNERS_PROMOTIONS_UPDATE
         .replaceAll('{partner}', dto.partnerId.toString())
         .replaceAll('{promotion}', dto.id.toString())
@@ -96,7 +97,7 @@ Future<http.Response> PARTNERS_PROMOTIONS_IMAGE_DELETE(
       .replaceAll('{promotion}', itemId.toString())
       .replaceAll('{mediaId}', dto.id.toString());
 
-  final response = await http.delete(
+  final response = await api.delete(
     Uri.parse(url),
     headers: HEADERS(token),
   );

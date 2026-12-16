@@ -1,5 +1,6 @@
 import 'package:tt_club_ua/api/routs.dart';
 import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 import 'package:tt_club_ua/api/routs/Dto/Event/EventDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Finance/FinanceDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Goods/GoodsDto.dart';
@@ -11,13 +12,13 @@ import '../../Storage/Search/ImageUrlDto.dart';
 
 Future<http.Response> EVENT_SHOW(String? token, int id) async {
   final uri = Uri.parse(URL_EVENT_UPLOAD.replaceAll('{event}', id.toString()));
-  final response = await http.get(uri, headers: HEADERS(token));
+  final response = await api.get(uri, headers: HEADERS(token));
 
   return response;
 }
 
 Future<http.Response> EDENT_UPLOAD(String? token, EventDto dto) async {
-  final response = await http.put(
+  final response = await api.put(
     Uri.parse(URL_EVENT_UPLOAD.replaceAll('{event}', dto.id.toString())),
     headers: HEADERS(token),
     body: jsonEncode(dto.toJson()),
@@ -27,7 +28,7 @@ Future<http.Response> EDENT_UPLOAD(String? token, EventDto dto) async {
 }
 
 Future<http.Response> EDENT_CREATE(String? token, EventDto dto) async {
-  final response = await http.post(
+  final response = await api.post(
     Uri.parse(URL_EVENT_CREATE),
     headers: HEADERS(token),
     body: jsonEncode(dto.toJson()),
@@ -44,7 +45,7 @@ Future<http.Response> CALENDAR_LIST(String? token,
     'page': page.toString(),
   });
 
-  final response = await http.get(uri, headers: HEADERS(token));
+  final response = await api.get(uri, headers: HEADERS(token));
 
   // print('Response status: ${response.statusCode}');
   // print('Response body: ${jsonDecode(response.body)}');
@@ -54,7 +55,7 @@ Future<http.Response> CALENDAR_LIST(String? token,
 
 Future<http.Response> CALENDAR_DESCRIPTION(String? token, String event) async {
   final uri = Uri.parse(URL_CALENDAR_DESCRIPTION.replaceAll('{event}', event));
-  final response = await http.get(uri, headers: HEADERS(token));
+  final response = await api.get(uri, headers: HEADERS(token));
 
   return response;
 }
@@ -83,7 +84,7 @@ Future<http.Response> EVENT_LIST(
   print(query);
   final uri = Uri.parse(URL_EVENT_LIST).replace(queryParameters: query);
 
-  final response = await http.get(
+  final response = await api.get(
     uri,
     headers: HEADERS(token),
   );
@@ -94,7 +95,7 @@ Future<http.Response> EVENT_LIST(
 Future<http.Response> EVENT_TYPE_LIST(String? token) async {
   final uri = Uri.parse(URL_EVENT_TYPE_LIST);
 
-  final response = await http.get(
+  final response = await api.get(
     uri,
     headers: HEADERS(token),
   );
@@ -108,7 +109,7 @@ Future<http.Response> EVENT_IMAGE_DELETE(
       .replaceAll('{event}', itemId.toString())
       .replaceAll('{mediaId}', dto.id.toString());
 // print(url);
-  final response = await http.delete(
+  final response = await api.delete(
     Uri.parse(url),
     headers: HEADERS(token),
   );

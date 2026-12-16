@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:tt_club_ua/api/routs.dart';
 import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 import 'package:tt_club_ua/api/routs/Dto/Draw/DrawDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Draw/PrizeDto.dart';
 import 'package:tt_club_ua/api/routs/Dto/Finance/FinanceDto.dart';
@@ -16,7 +17,7 @@ import '../../../Storage/Search/ImageUrlDto.dart';
 Future<http.Response> DRAW_PRIZE_LIST(String? token, int draw_id) async {
   final uri =
       Uri.parse(URL_DRAWS_PRIZES_LIST.replaceAll('{draw}', draw_id.toString()));
-  final response = await http.get(uri, headers: HEADERS(token));
+  final response = await api.get(uri, headers: HEADERS(token));
 
   return response;
 }
@@ -77,7 +78,7 @@ Future<http.Response> DRAW_PRIZE_CREATE(
 
 Future<http.Response> DRAW_PRIZE_UPLOAD(
     String? token, PrizeDto dto) async {
-  final response = await http.put(
+  final response = await api.put(
     Uri.parse(URL_DRAWS_PRIZES_UPDATE.replaceAll('{draw}', dto.drawId.toString()).replaceAll('{prize}', dto.id.toString())),
     headers: HEADERS(token),
     body: jsonEncode(dto.toJson()),
@@ -92,7 +93,7 @@ Future<http.Response> DRAW_PRIZE_IMAGE_DELETE(
       .replaceAll('{draw}', dto.drawId.toString())
       .replaceAll('{prize}', dto.id.toString());
 
-  final response = await http.delete(
+  final response = await api.delete(
     Uri.parse(url),
     headers: HEADERS(token),
   );
@@ -125,7 +126,7 @@ Future<http.Response> DRAW_PRIZE_DELETE(
       .replaceAll('{prize}', dto.id.toString())
       .replaceAll('{mediaId}', img_dto.id.toString());
 
-  final response = await http.delete(
+  final response = await api.delete(
     Uri.parse(url),
     headers: HEADERS(token),
   );

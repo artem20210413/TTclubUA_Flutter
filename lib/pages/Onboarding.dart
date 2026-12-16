@@ -57,6 +57,7 @@ class _OnboardingState extends State<Onboarding> {
 
   Future<void> _checkTokenAndProceed() async {
     bool isValidToken = await UserStorage.checkAndUpdate();
+    if (!mounted) return; // a 401 has already moved us to /login
 
     if (!isValidToken) {
       setState(() {

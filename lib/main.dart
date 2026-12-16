@@ -31,6 +31,7 @@ import 'package:tt_club_ua/pages/Nav/Admin/User/UpdateCarScreen.dart';
 import 'package:tt_club_ua/pages/Onboarding.dart';
 
 import 'Services/DeepLinkService.dart';
+import 'navigation.dart';
 import 'Services/PushNotificationService.dart';
 import 'Storage/Cache/AccentColorCache.dart';
 import 'config/HardConfig.dart';
@@ -42,8 +43,6 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
   print("Handling a background message: ${message.messageId}");
 }
-
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -69,6 +69,12 @@ class UserStorage {
     final token = await getToken();
     if (token != null) await API_LOGOUT(token);
 
+    await clearLocalSession();
+  }
+
+  /// Drops the token and cached user locally, without API_LOGOUT: used on a
+  /// 401, where logout would just get another 401.
+  static Future<void> clearLocalSession() async {
     final prefs = await _getPrefs();
     await prefs.remove(_keyToken);
     await prefs.remove(_keyUserData);

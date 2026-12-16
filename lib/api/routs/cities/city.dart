@@ -1,5 +1,6 @@
 import 'package:tt_club_ua/api/routs.dart';
 import 'package:http/http.dart' as http;
+import 'package:tt_club_ua/api/api_client.dart';
 import 'dart:convert';
 
 /// Requests without a timeout can hang forever if the backend never responds,
@@ -7,7 +8,7 @@ import 'dart:convert';
 const _kRequestTimeout = Duration(seconds: 15);
 
 Future<http.Response> GET_CITIES(String? token) async {
-  final response = await http
+  final response = await api
       .get(Uri.parse(URL_CITIES), headers: HEADERS(token))
       .timeout(_kRequestTimeout);
   // print('Response status: ${response.statusCode}');
@@ -17,7 +18,7 @@ Future<http.Response> GET_CITIES(String? token) async {
 }
 
 Future<http.Response> GET_CITIES_MAP(String? token) async {
-  final response = await http
+  final response = await api
       .get(Uri.parse(URL_CITIES_MAP), headers: HEADERS(token))
       .timeout(_kRequestTimeout);
 
@@ -30,7 +31,7 @@ Future<http.Response> GET_CITY_USERS(String? token, int cityId,
       .replace(queryParameters: {'page': page.toString()});
 
   final response =
-      await http.get(uri, headers: HEADERS(token)).timeout(_kRequestTimeout);
+      await api.get(uri, headers: HEADERS(token)).timeout(_kRequestTimeout);
 
   return response;
 }
