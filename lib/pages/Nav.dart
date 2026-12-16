@@ -43,6 +43,17 @@ class NavState extends State<Nav> {
         AppUpdateService.check(context);
       }
     });
+    // After the first frame, so a push opened from a cold start can push
+    // its screen on top of Nav.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) PushNotificationService().onNavMounted();
+    });
+  }
+
+  @override
+  void dispose() {
+    PushNotificationService().onNavDisposed();
+    super.dispose();
   }
 
   @override

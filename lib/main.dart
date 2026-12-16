@@ -45,16 +45,6 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-void _handleMessage(RemoteMessage message) {
-  // Тут твоя однакова логіка для всіх станів
-  print("Обробка повідомлення: ${message.notification?.title}");
-
-  if (message.data['type'] == 'giveaway') {
-    // Наприклад, перехід на конкретний екран
-    // navKey.currentState?.pushNamed('/nav');
-  }
-}
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
@@ -62,7 +52,7 @@ Future<void> main() async {
   final pushService = PushNotificationService();
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-  await pushService.initialize();
+  await pushService.initialize(navigatorKey: navigatorKey);
 
   await AccentColorCache.init();
   await initializeDateFormatting('uk_UA', null);

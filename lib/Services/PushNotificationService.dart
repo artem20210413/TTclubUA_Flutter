@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -6,19 +7,30 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../Storage/UserStorage.dart';
 import '../api/routs/fcm.dart';
-// import '../api/routs/user.dart'; // Твій метод для API
+import '../pages/Nav/Mention/Profile.dart';
 
 class PushNotificationService {
-  // Singleton патерн, щоб navigatorKey був доступний всюди
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
   static final PushNotificationService _instance = PushNotificationService._internal();
   factory PushNotificationService() => _instance;
   PushNotificationService._internal();
 
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
-  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-  Future<void> initialize() async {
+  /// The app's MaterialApp navigator key, passed in from main().
+  GlobalKey<NavigatorState>? _navigatorKey;
+
+  /// Number of mounted [Nav] screens. Taps navigate only while the user is
+  /// inside the app (Nav is on screen); a counter, not a bool, because a new
+  /// Nav is mounted before the old one is disposed on route replacement.
+  int _mountedNavCount = 0;
+
+  /// Data of a tapped push that arrived before Nav was on screen (the app was
+  /// launched from the notification and is still on onboarding/login).
+  Map<String, dynamic>? _pendingTapData;
+
+  Future<void> initialize({required GlobalKey<NavigatorState> navigatorKey}) async {
+    _navigatorKey = navigatorKey;
 
     // 1. Твій запит дозволів
     NotificationSettings settings = await _fcm.requestPermission(
@@ -33,10 +45,21 @@ class PushNotificationService {
       android: initializationSettingsAndroid,
       iOS: initializationSettingsIOS,
     );
-    await flutterLocalNotificationsPlugin.initialize(initializationSettings, onDidReceiveNotificationResponse: (NotificationResponse details) {
-      // Тут обробляємо клік по локальному сповіщенню
-      print("Клік по локальному пушу: ${details.payload}");
-    },);
+    await flutterLocalNotificationsPlugin.initialize(
+      initializationSettings,
+      // Tap on a notification we showed ourselves while the app was open.
+      onDidReceiveNotificationResponse: (NotificationResponse details) {
+        _onTap(_decodePayload(details.payload));
+      },
+    );
+
+    // The app was launched by tapping such a notification left in the tray.
+    final launchDetails =
+        await flutterLocalNotificationsPlugin.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp ?? false) {
+      _onTap(_decodePayload(launchDetails!.notificationResponse?.payload));
+    }
+
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
       if (kDebugMode) print('Користувач дозволив сповіщення');
 
@@ -44,7 +67,7 @@ class PushNotificationService {
 
       // Terminated state
       RemoteMessage? initialMessage = await _fcm.getInitialMessage();
-      if (initialMessage != null) _handleMessage(initialMessage);
+      if (initialMessage != null) _onTap(initialMessage.data);
 
       // Foreground state
       // FirebaseMessaging.onMessage.listen(_handleMessage);
@@ -74,7 +97,7 @@ class PushNotificationService {
               ),
             ),
             // Передаємо дані з пуша в локальне сповіщення, щоб обробити клік по ньому
-            payload: message.data['type'],
+            payload: jsonEncode(message.data),
           );
 
           // Твоя логіка оновлення UI (наприклад, лічильник замовлень або розіграшів)
@@ -83,7 +106,8 @@ class PushNotificationService {
       });
 
       // Background state (клік по пушу)
-      FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
+      FirebaseMessaging.onMessageOpenedApp
+          .listen((RemoteMessage message) => _onTap(message.data));
 
       // 3. Твоя логіка оновлення токена
       _fcm.onTokenRefresh.listen((newToken) async {
@@ -92,15 +116,54 @@ class PushNotificationService {
     }
   }
 
-  // Обробка кліку/отримання повідомлення
-  void _handleMessage(RemoteMessage message) {
-    if (kDebugMode) print("🔔 Обробка повідомлення: ${message.notification?.title}");
+  /// Called by Nav once it is on screen: a tap that launched the app is
+  /// handled now, later taps navigate immediately.
+  void onNavMounted() {
+    _mountedNavCount++;
+    final pending = _pendingTapData;
+    _pendingTapData = null;
+    if (pending != null) _openFromPush(pending);
+  }
 
-    // Твоя логіка навігації
-    if (message.data['type'] == 'giveaway') {
-      navigatorKey.currentState?.pushNamed('/nav');
+  void onNavDisposed() {
+    if (_mountedNavCount > 0) _mountedNavCount--;
+  }
+
+  void _onTap(Map<String, dynamic>? data) {
+    if (data == null) return;
+    if (_mountedNavCount > 0) {
+      _openFromPush(data);
+    } else {
+      _pendingTapData = data;
     }
-    // Додай сюди інші роути (Базар, Відрахування тощо)
+  }
+
+  // Типи — NotificationsPushType на бекенді.
+  void _openFromPush(Map<String, dynamic> data) {
+    if (kDebugMode) print('🔔 Клік по пушу: $data');
+    final navigator = _navigatorKey?.currentState;
+    if (navigator == null) return;
+
+    switch (data['type']) {
+      case 'fa_fa':
+        // Профіль того, хто привітав. Без sender_id (старий бекенд) пуш
+        // просто відкриває застосунок.
+        final senderId = int.tryParse('${data['sender_id'] ?? ''}');
+        if (senderId == null) return;
+        navigator.push(
+          MaterialPageRoute(builder: (_) => Profile(id: senderId)),
+        );
+    }
+  }
+
+  Map<String, dynamic>? _decodePayload(String? payload) {
+    if (payload == null || payload.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(payload);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   // Твій метод отримання токена (викликаємо в main або після логіну)
