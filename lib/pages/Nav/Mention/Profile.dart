@@ -7,8 +7,12 @@ import 'package:tt_club_ua/components/card/UserAvatar.dart';
 import 'package:tt_club_ua/components/viewers/TelegramLink.dart';
 import 'package:tt_club_ua/config/default.dart';
 
+import '../../../Storage/Cache/AccentColorCache.dart';
+import '../../../Storage/Search/UserSearchDto.dart';
 import '../../../api/routs/Dto/User/UserUpdateDto.dart';
 import '../../../api/routs/User.dart';
+import '../../../components/buttons/GlassFabFloatingButton.dart';
+import '../Admin/User/UpdateUserScreen.dart';
 import '../../../components/TTLoading.dart';
 import '../../../components/TTNeumorphicBox.dart';
 import '../../../components/card/CarImageBlock.dart';
@@ -30,6 +34,11 @@ class _ProfileState extends State<Profile> {
   late UserUpdateDto _dto;
 
   bool _isLoading = true;
+  bool _isAdmin = false;
+
+  /// JSON of another user's profile (null when viewing your own) — passed to
+  /// the admin edit screen.
+  Map<String, dynamic>? _otherUserJson;
 
   String userProfileImage = USER_PROFILE_IMAGE_DEFAULT;
   late final ScrollController _carsScrollController;
@@ -53,8 +62,12 @@ class _ProfileState extends State<Profile> {
       final resUs = await USER_FIND(token, widget.id ?? 1);
       json = await jsonDecode(resUs.body)['data'];
       localProfileImage = await (json['profile_image'] ?? null);
+      _otherUserJson = json;
     }
+    final isAdmin = await UserStorage.isAdmin();
+    if (!mounted) return;
     setState(() {
+      _isAdmin = isAdmin;
       _dto = UserUpdateDto.fromJson(json);
       userProfileImage = localProfileImage ?? userProfileImage;
       _isLoading = false;
@@ -103,6 +116,22 @@ class _ProfileState extends State<Profile> {
 
     return TTScaffold(
       // title: '',
+      floatingActionButton: _isAdmin && _otherUserJson != null
+          ? GlassFabFloatingButton(
+              accentColor: AccentColorCache.accentColor,
+              iconPath: 'assets/svg/pencil.svg',
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => UpdateUserScreen(
+                        dtoSearch: UserSearchDto.fromJson(_otherUserJson!)),
+                  ),
+                );
+                if (mounted) _load(); // показати зміни після редагування
+              },
+            )
+          : null,
       body: Column(
         children: [
           TTNeumorphicBox(
