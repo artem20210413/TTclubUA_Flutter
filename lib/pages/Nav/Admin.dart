@@ -12,6 +12,7 @@ import '../../Storage/UserStorage.dart';
 import '../../api/routs/registaion.dart';
 import '../../api/routs/root.dart';
 import '../../api/routs/user.dart';
+import '../../components/TTLoading.dart';
 import '../../components/generalModule.dart';
 import '../../components/interface/SearchBarWidgetState.dart';
 import '../../components/interface/TileButton.dart';
@@ -35,6 +36,11 @@ class _AdminState extends State<Admin> {
   var countRegistration = 0;
   var isLoadingExcel = false;
 
+  /// Moderators (copywriter roles) can open the panel too, but only admins
+  /// see user search, approvals, costs, statistics and the Excel export.
+  bool _isAdmin = false;
+  bool _isAccessLoaded = false;
+
   // void _performSearch() {
   //   String searchText = _searchController.text.trim();
   //   if (searchText.isNotEmpty) {
@@ -45,24 +51,36 @@ class _AdminState extends State<Admin> {
   @override
   void initState() {
     super.initState();
-    _guardAdminAccess();
-    _loadRegistration();
+    _loadAccess();
   }
 
-  Future<void> _guardAdminAccess() async {
-    final isAdmin = await UserStorage.isAdmin();
-    if (!isAdmin && mounted) {
+  Future<void> _loadAccess() async {
+    final canOpen = await UserStorage.canOpenAdminPanel();
+    if (!mounted) return;
+    if (!canOpen) {
       MessageModule(
           context, 'У вас немає прав для цієї дії', MessageType.error);
       Navigator.pop(context);
+      return;
     }
+
+    final isAdmin = await UserStorage.isAdmin();
+    if (!mounted) return;
+    setState(() {
+      _isAdmin = isAdmin;
+      _isAccessLoaded = true;
+    });
+
+    if (isAdmin) _loadRegistration();
   }
 
   void _loadRegistration() async {
     final token = await UserStorage.getToken();
     final res = await REGISTRATION_COUNT(token);
+    if (!mounted) return;
 
     bool isSuccess = await CHECK_API(res, context);
+    if (!mounted) return;
 
     if (isSuccess) {
       setState(() {
@@ -109,6 +127,10 @@ class _AdminState extends State<Admin> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_isAccessLoaded) {
+      return const TTScaffold(title: '', body: TTLoading());
+    }
+
     return TTScaffold(
       title: '',
       body: Container(
@@ -117,38 +139,42 @@ class _AdminState extends State<Admin> {
           // mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             SizedBox(height: 10),
-            SearchBarWidget(
-              controller: _searchController,
-              onSearch: _performSearch,
-            ),
-            SizedBox(height: 10),
-            TileButton(
-                icon: Icons.check_circle_outline,
-                title: 'Затвердити учасників',
+            if (_isAdmin) ...[
+              SearchBarWidget(
+                controller: _searchController,
+                onSearch: _performSearch,
+              ),
+              SizedBox(height: 10),
+            ],
+            if (_isAdmin)
+              TileButton(
+                  icon: Icons.check_circle_outline,
+                  title: 'Затвердити учасників',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) =>
+                              ApproveScreen()), // Переход на экран публикаций
+                    );
+                  },
+                  iconColor: Colors.green,
+                  newCount: countRegistration),
+            if (_isAdmin)
+              TileButton(
+                icon: Icons.payment_outlined,
+                iconColor: Colors.white,
+                title: 'Витрати',
+                // iconColor: COLOR_FIRST_LITE,
                 onTap: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
                         builder: (context) =>
-                            ApproveScreen()), // Переход на экран публикаций
+                            CostsListScreen()), // Переход на экран публикаций
                   );
                 },
-                iconColor: Colors.green,
-                newCount: countRegistration),
-            TileButton(
-              icon: Icons.payment_outlined,
-              iconColor: Colors.white,
-              title: 'Витрати',
-              // iconColor: COLOR_FIRST_LITE,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) =>
-                          CostsListScreen()), // Переход на экран публикаций
-                );
-              },
-            ),
+              ),
             TileButton(
               icon: Icons.article,
               title: 'Публікації',
@@ -186,33 +212,35 @@ class _AdminState extends State<Admin> {
                 );
               },
             ),
-            TileButton(
-              icon: Icons.show_chart,
-              title: 'Статистика',
-              iconColor: Colors.white,
-              isLoading: isLoadingExcel,
-              // onTap: () => {_export_users()},
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (context) =>
-                        SystemPage()), // Переход на экран публикаций
+            if (_isAdmin)
+              TileButton(
+                icon: Icons.show_chart,
+                title: 'Статистика',
+                iconColor: Colors.white,
+                isLoading: isLoadingExcel,
+                // onTap: () => {_export_users()},
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) =>
+                          SystemPage()), // Переход на экран публикаций
+                ),
               ),
-            ),
-            TileButton(
-              icon: Icons.download_sharp,
-              title: 'Завантажте всіх учасників в Excel',
-              iconColor: Colors.white,
-              isLoading: isLoadingExcel,
-              // onTap: () => {_export_users()},
-              onTap: () => ConfirmAndRun(
-                context: context,
-                action: _export_users,
-                dialogTitle: 'Експорт Excel',
-                dialogMessage:
-                    'Ви дійсно хочете відправити Excel-файл до Telegram?',
+            if (_isAdmin)
+              TileButton(
+                icon: Icons.download_sharp,
+                title: 'Завантажте всіх учасників в Excel',
+                iconColor: Colors.white,
+                isLoading: isLoadingExcel,
+                // onTap: () => {_export_users()},
+                onTap: () => ConfirmAndRun(
+                  context: context,
+                  action: _export_users,
+                  dialogTitle: 'Експорт Excel',
+                  dialogMessage:
+                      'Ви дійсно хочете відправити Excel-файл до Telegram?',
+                ),
               ),
-            ),
 
             // ElevatedButton(
             //   onPressed: () {

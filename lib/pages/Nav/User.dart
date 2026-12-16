@@ -51,7 +51,7 @@ class _UserState extends State<User> {
   final _formKey = GlobalKey<FormState>();
   final ImagePicker _picker = ImagePicker();
   bool _isLoading = true;
-  bool _isAdmin = false;
+  bool _canOpenAdminPanel = false;
   Color accentColorButton = Colors.white;
   late List<String> _carImages;
   int _logoutTapCount = 0;
@@ -78,13 +78,13 @@ class _UserState extends State<User> {
     await UserStorage.checkAndUpdate();
     final profileImage = await UserStorage.getProfileImagee();
     final dynamic json = await UserStorage.getUserInfo();
-    final isAdmin = await UserStorage.isAdmin();
+    final canOpenAdminPanel = await UserStorage.canOpenAdminPanel();
 
     setState(() {
       _dto = UserUpdateDto.fromJson(json);
       accentColorButton = AccentColorCache.accentColor;
       userProfileImage = profileImage ?? userProfileImage;
-      _isAdmin = isAdmin;
+      _canOpenAdminPanel = canOpenAdminPanel;
 
       _isLoading = false;
 
@@ -764,7 +764,7 @@ class _UserState extends State<User> {
                       ],
                     ),
                   ),
-                  if (_isAdmin)
+                  if (_canOpenAdminPanel)
                     GlowingButton(
                       margin: const EdgeInsets.only(top: 20),
                       text: 'Для адміна',

@@ -178,6 +178,12 @@ class UserStorage {
         [UserRole.admin, UserRole.copywriter, UserRole.headCopywriter]);
   }
 
+  /// Entry to the admin panel: admins and moderators (copywriter roles).
+  /// Inside the panel moderators see only the content tiles.
+  static Future<bool> canOpenAdminPanel() async {
+    return await canEditContent();
+  }
+
   /// Delete access in the 4 sections, plus draw-execution actions (start
   /// draw / pick winner / status changes).
   static Future<bool> canDeleteContent() async {
