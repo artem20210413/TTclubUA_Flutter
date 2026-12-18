@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tt_club_ua/Storage/Search/ImageUrlDto.dart';
@@ -10,6 +11,7 @@ import 'package:tt_club_ua/Storage/UserStorage.dart';
 import 'package:tt_club_ua/components/generalModule.dart';
 import 'package:tt_club_ua/api/routs/user.dart';
 import 'package:tt_club_ua/api/routs/root.dart';
+import 'package:tt_club_ua/config/HardConfig.dart';
 import 'package:tt_club_ua/config/LoadingTypeConfig.dart';
 import 'package:tt_club_ua/config/default.dart';
 import 'package:tt_club_ua/pages/Nav/Admin.dart';
@@ -246,6 +248,20 @@ class _UserState extends State<User> {
         MessageType.error,
       );
     }
+  }
+
+  /// Інфа про збірку для баг-репортів: версія+білд, платформа, тип збірки.
+  String get _buildInfo =>
+      'TT Club UA ${HardConfig.version} · ${buildEnvironment()} · ${LoadingTypeConfig.type.name}';
+
+  Future<void> _copyBuildInfo() async {
+    await Clipboard.setData(ClipboardData(text: _buildInfo));
+    if (!mounted) return;
+    MessageModule(
+      context,
+      'Інформацію про збірку скопійовано',
+      MessageType.information,
+    );
   }
 
   Widget build(BuildContext context) {
@@ -811,6 +827,26 @@ class _UserState extends State<User> {
                         child: Text(
                           'Видалити акаунт назавжди',
                           style: TTTextStyle.subtitle,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Малопомітна версія збірки; тап копіює повну інфу.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 28),
+                    child: Center(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _copyBuildInfo,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            'Версія ${HardConfig.version}',
+                            style: TTTextStyle.caption.copyWith(
+                              color: TTColors.text_secondary.withOpacity(0.5),
+                              fontSize: 11,
+                            ),
+                          ),
                         ),
                       ),
                     ),
