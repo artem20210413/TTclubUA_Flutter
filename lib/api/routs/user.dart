@@ -103,6 +103,16 @@ Future<http.Response> CHANGE_ACTIVE_USER(String? token, int userId) async {
   return response;
 }
 
+/// Адмінське: бот надсилає досьє користувача [userId] в особисті Telegram
+/// тому адміну, який зробив запит.
+Future<http.Response> RESEND_USER_DOSSIER(String? token, int userId) async {
+  final response = await api.post(
+      Uri.parse(URL_USER_RESEND_DOSSIER.replaceAll('{id}', userId.toString())),
+      headers: HEADERS(token));
+
+  return response;
+}
+
 Future<http.Response> DELETE_USER_PHOTO(String? token) async {
   final response = await api.delete(Uri.parse(URL_USER_PICTURE_DELETE),
       headers: HEADERS(token));

@@ -54,6 +54,7 @@ const URL_USER_PICTURE_DELETE = '${_HOST}/api/user/profile-picture';
 const URL_USER_PICTURE_BY_ID = '${_HOST}/api/user/{id}/profile-picture';
 const URL_USER_CHANGE_ACTIVE = '${_HOST}/api/user/{id}/change-active';
 const URL_USER_UPDATE_BY_ID = '${_HOST}/api/user/{id}/update';
+const URL_USER_RESEND_DOSSIER = '${_HOST}/api/user/{id}/resend-dossier';
 
 const URL_REGISTATION_LIST = '${_HOST}/api/registration/list';
 const URL_REGISTATION_COUNT = '${_HOST}/api/registration/count';

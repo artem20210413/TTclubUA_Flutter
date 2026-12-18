@@ -41,6 +41,7 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
   List<dynamic> _allRoles = []; // Список ролей з API
   final _formKey = GlobalKey<FormState>();
   bool isSaving = false;
+  bool _isSendingDossier = false;
   late Color accentColor;
 
   @override
@@ -107,6 +108,27 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
     if (isSuccess) {
       MessageModule(context, 'Статус змінено!', MessageType.success);
       _fetchUser();
+    }
+  }
+
+  /// Бот надсилає досьє цього користувача поточному адміну в особисті Telegram.
+  Future<void> _resendDossier() async {
+    setState(() => _isSendingDossier = true);
+    try {
+      final token = await UserStorage.getToken();
+      final res = await RESEND_USER_DOSSIER(token, dto.id);
+      if (!mounted) return;
+      if (await CHECK_API(res, context)) {
+        if (!mounted) return;
+        MessageModule(
+            context, 'Досьє надіслано вам у Telegram', MessageType.success);
+      }
+    } catch (e) {
+      if (mounted) {
+        MessageModule(context, 'Не вдалося надіслати досьє', MessageType.error);
+      }
+    } finally {
+      if (mounted) setState(() => _isSendingDossier = false);
     }
   }
 
@@ -432,6 +454,13 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                     context,
                     MaterialPageRoute(
                         builder: (_) => ChangePasswordScreen(userDto: dto))),
+              ),
+              const SizedBox(height: 12),
+              TileButton(
+                icon: Icons.send_outlined,
+                title: 'Надіслати досьє мені в Telegram',
+                isLoading: _isSendingDossier,
+                onTap: _resendDossier,
               ),
               const SizedBox(height: 40),
             ],
