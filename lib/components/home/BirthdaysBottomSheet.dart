@@ -21,7 +21,6 @@ String birthdayWhenLabel(BirthdayItemDto item) {
 Future<void> showBirthdaysBottomSheet(
   BuildContext context, {
   required List<BirthdayItemDto> items,
-  required int total,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -30,18 +29,16 @@ Future<void> showBirthdaysBottomSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (_) => BirthdaysBottomSheet(items: items, total: total),
+    builder: (_) => BirthdaysBottomSheet(items: items),
   );
 }
 
 class BirthdaysBottomSheet extends StatelessWidget {
   final List<BirthdayItemDto> items;
-  final int total;
 
   const BirthdaysBottomSheet({
     super.key,
     required this.items,
-    required this.total,
   });
 
   @override
@@ -85,12 +82,6 @@ class BirthdaysBottomSheet extends StatelessWidget {
                     _BirthdayRow(item: items[index]),
               ),
             ),
-            if (total > items.length)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text('Показано ${items.length} з $total',
-                    style: TTTextStyle.caption),
-              ),
           ],
         ),
       ),
@@ -123,7 +114,7 @@ class _BirthdayRow extends StatelessWidget {
             children: [
               BirthdayAvatar(
                 item: item,
-                size: 46,
+                size: 50,
                 heroPrefix: 'birthday-sheet',
               ),
               const SizedBox(width: 12),
@@ -164,72 +155,73 @@ class _BirthdayRow extends StatelessWidget {
   }
 }
 
-/// Аватар іменинника, що не відкриває фото. Кільце кольору картки, щоб
-/// аватарки в ряду не зливались; у сьогоднішнього — акцентне кільце і торт.
+/// Аватар іменинника як у гаражі (звичайний [UserAvatar]), але без відкриття
+/// фото. У сьогоднішнього — значок торта, як на картці авто в гаражі.
+/// [cutout] — кільце кольору фону навколо, щоб аватарки в стопці не зливались.
 class BirthdayAvatar extends StatelessWidget {
   final BirthdayItemDto item;
+
+  /// Діаметр самого аватара.
   final double size;
 
   /// Hero-теги мають бути унікальні на екрані: `'$heroPrefix-${item.id}'`.
   final String heroPrefix;
+  final double cutout;
 
   const BirthdayAvatar({
     super.key,
     required this.item,
     required this.size,
     required this.heroPrefix,
+    this.cutout = 0,
   });
-
-  static const double _ring = 2;
-  static const double _gap = 1;
 
   @override
   Widget build(BuildContext context) {
-    final accent = AccentColorCache.accentColor;
-    final badgeSize = size * 0.42;
+    final outer = size + cutout * 2;
+    final badgeSize = size * 0.4;
 
     return SizedBox(
-      width: size,
-      height: size,
+      width: outer,
+      height: outer,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: size,
-            height: size,
-            padding: const EdgeInsets.all(_gap),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: TTColors.card,
-              border: Border.all(
-                color: item.isToday ? accent : TTColors.card,
-                width: _ring,
-              ),
-            ),
+            width: outer,
+            height: outer,
+            padding: EdgeInsets.all(cutout),
+            decoration: cutout > 0
+                ? const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: TTColors.background,
+                  )
+                : null,
             child: UserAvatar(
               name: item.name,
               imageUrl: item.hasDefaultAvatar ? null : item.profileImage,
-              radius: size / 2 - _ring - _gap,
+              radius: size / 2,
               uniqueKey: '$heroPrefix-${item.id}',
               enableTap: false,
             ),
           ),
           if (item.isToday)
             Positioned(
-              right: -3,
-              bottom: -3,
+              right: cutout - 2,
+              bottom: cutout - 2,
               child: Container(
                 width: badgeSize,
                 height: badgeSize,
-                padding: EdgeInsets.all(badgeSize * 0.2),
+                padding: EdgeInsets.all(badgeSize * 0.22),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: TTColors.card,
-                  border: Border.all(color: accent, width: 1.5),
+                  border: Border.all(color: TTColors.text, width: 1),
                 ),
                 child: SvgPicture.asset(
                   'assets/svg/cake_outlined.svg',
-                  colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
+                  colorFilter:
+                      const ColorFilter.mode(TTColors.text, BlendMode.srcIn),
                 ),
               ),
             ),

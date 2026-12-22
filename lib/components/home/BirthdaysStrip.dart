@@ -28,52 +28,41 @@ class BirthdaysStrip extends StatelessWidget {
     this.enabled = true,
   });
 
-  static const double _avatarSize = 40;
-  static const double _overlap = 10;
+  /// Як аватар власника на картці авто в гаражі (UserAvatar, radius 25).
+  static const double _avatarSize = 50;
+  static const double _cutout = 2;
+  static const double _slot = _avatarSize + _cutout * 2;
+  static const double _overlap = 14;
 
   @override
   Widget build(BuildContext context) {
     final accent = AccentColorCache.accentColor;
-    final nearest = items.first;
 
     final box = TTNeumorphicBox(
       width: MediaQuery.sizeOf(context).width * 0.90,
       radius: 24,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Дні народження', style: TTTextStyle.title18),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${_nearestDay(nearest)} — ${nearest.name}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TTTextStyle.subtitle,
-                    ),
-                  ],
-                ),
+              const Expanded(
+                child: Text('Дні народження', style: TTTextStyle.title18),
               ),
               if (enabled)
                 Padding(
-                  padding: const EdgeInsets.only(left: 12, top: 4),
+                  padding: const EdgeInsets.only(left: 12),
                   child: SvgPicture.asset(
                     'assets/svg/arrow.svg',
-                    width: 20,
-                    height: 20,
+                    width: 18,
+                    height: 18,
                     colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, constraints) => _avatarRow(constraints.maxWidth),
           ),
@@ -86,26 +75,17 @@ class BirthdaysStrip extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: enabled
-            ? () =>
-                showBirthdaysBottomSheet(context, items: items, total: total)
+            ? () => showBirthdaysBottomSheet(context, items: items)
             : null,
         child: box,
       ),
     );
   }
 
-  /// Для підпису про найближчого: «Сьогодні», «Завтра» або дата «24.12».
-  String _nearestDay(BirthdayItemDto item) {
-    if (item.isToday || item.daysUntil <= 0) return 'Сьогодні';
-    if (item.daysUntil == 1) return 'Завтра';
-    return item.birthday;
-  }
-
   Widget _avatarRow(double maxWidth) {
-    const step = _avatarSize - _overlap;
-    final fits = maxWidth <= _avatarSize
-        ? 1
-        : ((maxWidth - _avatarSize) / step).floor() + 1;
+    const step = _slot - _overlap;
+    final fits =
+        maxWidth <= _slot ? 1 : ((maxWidth - _slot) / step).floor() + 1;
 
     final count = math.max(total, items.length);
     final shown = count <= fits && items.length >= count
@@ -115,8 +95,8 @@ class BirthdaysStrip extends StatelessWidget {
     final slots = shown + (rest > 0 ? 1 : 0);
 
     return SizedBox(
-      width: _avatarSize + (slots - 1) * step,
-      height: _avatarSize,
+      width: _slot + (slots - 1) * step,
+      height: _slot,
       child: Stack(
         clipBehavior: Clip.none,
         // Справа наліво: найближчий іменинник лежить зверху стопки,
@@ -129,6 +109,7 @@ class BirthdaysStrip extends StatelessWidget {
                   ? BirthdayAvatar(
                       item: items[i],
                       size: _avatarSize,
+                      cutout: _cutout,
                       heroPrefix: 'birthday-strip',
                     )
                   : _restBubble(rest),
@@ -140,18 +121,18 @@ class BirthdaysStrip extends StatelessWidget {
 
   Widget _restBubble(int rest) {
     return Container(
-      width: _avatarSize,
-      height: _avatarSize,
+      width: _slot,
+      height: _slot,
       alignment: Alignment.center,
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: TTColors.input_focused,
-        border: Border.all(color: TTColors.card, width: 2),
+        border: Border.all(color: TTColors.background, width: _cutout),
       ),
       child: FittedBox(
         child:
-            Text('+$rest', style: TTTextStyle.title18.copyWith(fontSize: 13)),
+            Text('+$rest', style: TTTextStyle.title18.copyWith(fontSize: 15)),
       ),
     );
   }
