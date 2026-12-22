@@ -10,14 +10,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../Storage/Cache/AccentColorCache.dart';
 import '../../Storage/Cache/DeviceInsetsCache.dart';
 import '../../api/routs.dart';
-import '../../api/routs/Dto/User/BirthdayItemDto.dart';
+// Дні народження на головній вимкнено, код лишився на потім.
+// import '../../api/routs/Dto/User/BirthdayItemDto.dart';
 import '../../api/routs/home_banners.dart';
-import '../../api/routs/home_birthdays.dart';
+// import '../../api/routs/home_birthdays.dart';
 import '../../components/TTNeumorphicBox.dart';
 import '../../components/card/PromoCard.dart';
 import '../../components/card/TopActionCard.dart';
 import '../../components/generalModule.dart';
-import '../../components/home/BirthdaysStrip.dart';
+// import '../../components/home/BirthdaysStrip.dart';
 import '../../utils/url_launcher.dart';
 import '../Nav.dart';
 import 'Admin/Costs/CostsListScreen.dart';
@@ -44,29 +45,31 @@ class _HomeState extends State<Home> {
   /// Порожня мапа (помилка, 401, ще не завантажено) — усі банери як звичайно.
   Map<String, String> _bannerStatuses = {};
 
-  /// Іменинники тижня з `GET /api/home/birthdays`. null — ще вантажиться
-  /// або помилка: тоді блоку просто немає.
-  HomeBirthdaysDto? _birthdays;
+  // Дні народження на головній вимкнено, код лишився на потім.
+  // /// Іменинники тижня з `GET /api/home/birthdays`. null — ще вантажиться
+  // /// або помилка: тоді блоку просто немає.
+  // HomeBirthdaysDto? _birthdays;
 
   @override
   void initState() {
     super.initState();
     _loadUser();
-    _loadBannersThenBirthdays();
+    _loadBannerStatuses();
+    // _loadBannersThenBirthdays();
   }
 
-  /// Спершу статуси банерів: якщо блок днів народження прихований,
-  /// його запит не робимо. Без статусів (помилка, 401) — вантажимо як звичайно.
-  Future<void> _loadBannersThenBirthdays() async {
-    await _loadBannerStatuses();
-    if (!mounted || _isHidden('birthdays')) return;
-    await _loadBirthdays();
-  }
+  // /// Спершу статуси банерів: якщо блок днів народження прихований,
+  // /// його запит не робимо. Без статусів (помилка, 401) — вантажимо як звичайно.
+  // Future<void> _loadBannersThenBirthdays() async {
+  //   await _loadBannerStatuses();
+  //   if (!mounted || _isHidden('birthdays')) return;
+  //   await _loadBirthdays();
+  // }
 
   @override
   Widget build(BuildContext context) {
     final accentColor = AccentColorCache.accentColor;
-    final birthdays = _birthdays;
+    // final birthdays = _birthdays;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Padding(
@@ -147,16 +150,17 @@ class _HomeState extends State<Home> {
                 ],
               ),
             ),
-            if (birthdays != null &&
-                birthdays.items.isNotEmpty &&
-                !_isHidden('birthdays')) ...[
-              const SizedBox(height: 20),
-              BirthdaysStrip(
-                items: birthdays.items,
-                total: birthdays.total,
-                enabled: _isEnabled('birthdays'),
-              ),
-            ],
+            // --- Дні народження (вимкнено, код лишився на потім) ---
+            // if (birthdays != null &&
+            //     birthdays.items.isNotEmpty &&
+            //     !_isHidden('birthdays')) ...[
+            //   const SizedBox(height: 20),
+            //   BirthdaysStrip(
+            //     items: birthdays.items,
+            //     total: birthdays.total,
+            //     enabled: _isEnabled('birthdays'),
+            //   ),
+            // ],
             // --- Плашка про річний внесок ---
             // if (!_isEntryPaid) ...[
             //   const SizedBox(height: 20),
@@ -377,23 +381,24 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<void> _loadBirthdays() async {
-    try {
-      final token = await UserStorage.getToken();
-      final res = await API_HOME_BIRTHDAYS(token);
-      // 404 — старий бекенд без ендпоінта; 401 уже обробив api-клієнт.
-      if (res.statusCode != 200) return;
-
-      final data = (jsonDecode(res.body) as Map<String, dynamic>)['data'];
-      if (data is! Map<String, dynamic>) return;
-      final birthdays = HomeBirthdaysDto.fromJson(data);
-
-      if (!mounted) return;
-      setState(() => _birthdays = birthdays);
-    } catch (_) {
-      // Мережа або парсинг: блок просто не показуємо.
-    }
-  }
+  // Дні народження на головній вимкнено, код лишився на потім.
+  // Future<void> _loadBirthdays() async {
+  //   try {
+  //     final token = await UserStorage.getToken();
+  //     final res = await API_HOME_BIRTHDAYS(token);
+  //     // 404 — старий бекенд без ендпоінта; 401 уже обробив api-клієнт.
+  //     if (res.statusCode != 200) return;
+  //
+  //     final data = (jsonDecode(res.body) as Map<String, dynamic>)['data'];
+  //     if (data is! Map<String, dynamic>) return;
+  //     final birthdays = HomeBirthdaysDto.fromJson(data);
+  //
+  //     if (!mounted) return;
+  //     setState(() => _birthdays = birthdays);
+  //   } catch (_) {
+  //     // Мережа або парсинг: блок просто не показуємо.
+  //   }
+  // }
 
   bool _isHidden(String key) => _bannerStatuses[key] == 'hidden';
 
