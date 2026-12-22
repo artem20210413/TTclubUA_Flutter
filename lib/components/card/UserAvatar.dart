@@ -9,12 +9,17 @@ class UserAvatar extends StatelessWidget {
   final double radius;
   final String? uniqueKey;
 
+  /// false — аватар не відкриває фото на весь екран, а нажаття отримує
+  /// батьківський віджет (ряд іменинників, рядок списку).
+  final bool enableTap;
+
   const UserAvatar({
     super.key,
     required this.name,
     this.uniqueKey,
     this.imageUrl,
     this.radius = 25,
+    this.enableTap = true,
   });
 
   @override
@@ -26,40 +31,44 @@ class UserAvatar extends StatelessWidget {
         ? imageUrl!
         : USER_PROFILE_IMAGE_DEFAULT;
 
+    final avatar = Hero(
+      tag: uniqueKey ?? name,
+      child: Container(
+        width: radius * 2,
+        height: radius * 2,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: !hasCustomImage
+              ? Border.all(
+                  color: TTColors.text,
+                  width: 1,
+                )
+              : null,
+        ),
+        child: CircleAvatar(
+          radius: radius,
+          backgroundImage: hasCustomImage ? NetworkImage(displayUrl!) : null,
+          backgroundColor: TTColors.card,
+          child: !hasCustomImage
+              ? Text(
+                  name.isEmpty ? '?' : name.characters.first,
+                  style: TTTextStyle.title.copyWith(fontSize: radius * 0.8),
+                  // const TextStyle(
+                  //   color: Colors.white,
+                  //   fontWeight: FontWeight.w500,
+                  // ),
+                )
+              : null,
+        ),
+      ),
+    );
+
+    if (!enableTap) return avatar;
+
     return GestureDetector(
       onTap: () =>
           hasCustomImage ? FullImageViewer.show(context, displayUrl) : null,
-      child: Hero(
-        tag: uniqueKey ?? name,
-        child: Container(
-          width: radius * 2,
-          height: radius * 2,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: !hasCustomImage
-                ? Border.all(
-                    color: TTColors.text,
-                    width: 1,
-                  )
-                : null,
-          ),
-          child: CircleAvatar(
-            radius: radius,
-            backgroundImage: hasCustomImage ? NetworkImage(displayUrl!) : null,
-            backgroundColor: TTColors.card,
-            child: !hasCustomImage
-                ? Text(
-                    name.characters.first,
-                    style: TTTextStyle.title.copyWith(fontSize: radius * 0.8),
-                    // const TextStyle(
-                    //   color: Colors.white,
-                    //   fontWeight: FontWeight.w500,
-                    // ),
-                  )
-                : null,
-          ),
-        ),
-      ),
+      child: avatar,
     );
 
     // return GestureDetector(
