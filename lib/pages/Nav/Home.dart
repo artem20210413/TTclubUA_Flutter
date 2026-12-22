@@ -52,8 +52,15 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     _loadUser();
-    _loadBannerStatuses();
-    _loadBirthdays();
+    _loadBannersThenBirthdays();
+  }
+
+  /// Спершу статуси банерів: якщо блок днів народження прихований,
+  /// його запит не робимо. Без статусів (помилка, 401) — вантажимо як звичайно.
+  Future<void> _loadBannersThenBirthdays() async {
+    await _loadBannerStatuses();
+    if (!mounted || _isHidden('birthdays')) return;
+    await _loadBirthdays();
   }
 
   @override
