@@ -26,8 +26,13 @@ class UserUpdateDto {
   List<CarDto> cars = [];
   List<String> roles = [];
 
+  /// Чи заходила людина хоч раз у застосунок. Лише для читання, у [toJson]
+  /// не йде. null — старий бекенд без поля `has_app_login`.
+  bool? hasAppLogin;
+
   UserUpdateDto.fromJson(this.json)
       : active = json['active'] ?? false,
+        hasAppLogin = _toNullableBool(json['has_app_login']),
         id = json['id'] ?? '',
         profileImage = json['profile_image'] ?? '',
         roles = (json['roles'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
@@ -52,6 +57,12 @@ class UserUpdateDto {
         ? json["cities"].map((c) => c["name"]).join(", ")
         : "Міста не вказані";
     isBirthdayToday = (json['is_birthday_today'] ?? null) == true;
+  }
+
+  static bool? _toNullableBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    return null;
   }
 
   // Метод для получения JSON обратно

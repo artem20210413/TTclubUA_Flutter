@@ -200,6 +200,23 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
     }
   }
 
+  /// Рядок «Заходив у застосунок» або оранжевий «Ще не заходив у застосунок».
+  Widget _appLoginStatus(bool hasAppLogin) {
+    final color =
+        hasAppLogin ? TTTextStyle.caption.color : Colors.orangeAccent;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.phone_iphone, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(
+          hasAppLogin ? 'Заходив у застосунок' : 'Ще не заходив у застосунок',
+          style: TTTextStyle.caption.copyWith(color: color),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return TTScaffold(
@@ -260,6 +277,10 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                         color: dto.active ? Colors.green : Colors.redAccent,
                       ),
                     ),
+                    if (dto.hasAppLogin != null) ...[
+                      const SizedBox(height: 4),
+                      _appLoginStatus(dto.hasAppLogin!),
+                    ],
                   ],
                 ),
               ),
