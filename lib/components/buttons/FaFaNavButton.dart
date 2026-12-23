@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:tt_club_ua/Storage/Cache/AccentColorCache.dart';
 import 'package:tt_club_ua/config/default.dart';
 
 /// Центральна кнопка нижнього меню, відкриває пошук машин для «Фа-Фа».
@@ -39,34 +41,58 @@ class FaFaNavButton extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           width: size,
           height: size,
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white,
             boxShadow: [
               BoxShadow(
-                color: Colors.white.withOpacity(isActive ? 0.35 : 0),
-                blurRadius: 18,
-                spreadRadius: 2,
+                color: Colors.white.withOpacity(isActive ? 0.25 : 0),
+                blurRadius: 16,
+                spreadRadius: 1,
+                // Світіння лише зовні, інакше видно крізь скло.
+                blurStyle: BlurStyle.outer,
               ),
             ],
           ),
-          child: Transform.rotate(
-            angle: -14 * math.pi / 180,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                // softWrap: false — інакше текст переноситься на дефісі.
-                child: Text(
-                  'Фа-Фа',
-                  maxLines: 1,
-                  softWrap: false,
-                  textScaler: TextScaler.noScaling,
-                  style: TTTextStyle.title.copyWith(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.black,
+          child: ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  // Чорне скло, світліше зверху ліворуч.
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.black.withOpacity(0.45),
+                      Colors.black.withOpacity(0.75),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(isActive ? 0.95 : 0.4),
+                    width: isActive ? 1.8 : 1.2,
+                  ),
+                ),
+                child: Transform.rotate(
+                  angle: -14 * math.pi / 180,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      // softWrap: false — інакше текст переноситься на дефісі.
+                      child: Text(
+                        'Фа-Фа',
+                        maxLines: 1,
+                        softWrap: false,
+                        textScaler: TextScaler.noScaling,
+                        style: TTTextStyle.title.copyWith(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          color: AccentColorCache.accentColor,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

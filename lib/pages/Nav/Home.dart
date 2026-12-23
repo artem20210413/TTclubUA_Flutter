@@ -32,7 +32,7 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  /// Порядок блоків, коли сервер його не дав. Заголовок з аватаркою сюди не входить.
+  /// Порядок блоків, коли сервер його не дав. Верхній рядок сюди не входить.
   static const _defaultOrder = [
     'birthdays',
     'merch',
@@ -43,7 +43,7 @@ class _HomeState extends State<Home> {
     'bazaar',
   ];
 
-  String userName = '---';
+  String? userName;
   String? _profileImage;
   bool _isEntryPaid = true;
 
@@ -86,9 +86,15 @@ class _HomeState extends State<Home> {
             Row(
               children: [
                 const SizedBox(width: 2),
-                const Expanded(
-                  child: Text('TTclubUA', style: TTTextStyle.title),
+                Expanded(
+                  child: Text(
+                    userName == null ? 'Привіт!' : 'Привіт, $userName!',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TTTextStyle.title,
+                  ),
                 ),
+                const SizedBox(width: 12),
                 Semantics(
                   button: true,
                   label: 'Профіль',
@@ -104,7 +110,7 @@ class _HomeState extends State<Home> {
                           radius: 22,
                           enableTap: false,
                           uniqueKey: 'home_profile_avatar',
-                          name: userName,
+                          name: userName ?? '',
                           imageUrl: _profileImage,
                         ),
                       ),
@@ -325,7 +331,7 @@ class _HomeState extends State<Home> {
     final isEntryPaid = await UserStorage.isEntryPaid();
     if (!mounted) return;
     setState(() {
-      userName = name ?? '--';
+      userName = name;
       _profileImage = profileImage;
       _isEntryPaid = isEntryPaid;
     });
