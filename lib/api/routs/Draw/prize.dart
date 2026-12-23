@@ -133,3 +133,17 @@ Future<http.Response> DRAW_PRIZE_DELETE(
 
   return response;
 }
+
+/// Видаляє сам приз. DRAW_PRIZE_DELETE вище видаляє лише фото призу.
+Future<http.Response> DRAW_PRIZE_REMOVE(String? token, PrizeDto dto) async {
+  final url = URL_DRAWS_PRIZES_DELETE
+      .replaceAll('{draw}', dto.drawId.toString())
+      .replaceAll('{prize}', dto.id.toString());
+
+  final response = await api.delete(
+    Uri.parse(url),
+    headers: HEADERS(token),
+  );
+
+  return response;
+}
