@@ -14,6 +14,7 @@ import '../../../../components/TTValidators.dart';
 import '../../../../components/generalModule.dart';
 import '../../../../components/inputs/CustomInputField.dart';
 import '../../../../components/layout/TTScaffold.dart';
+import '../../../../components/viewers/ConfirmAndRun.dart';
 import '../../../../components/viewers/GoodsImagesEditor.dart';
 import '../../../../components/viewers/PickAndCropImage.dart';
 import '../../../../components/buttons/GlowingButton.dart';
@@ -33,6 +34,7 @@ class _PrizeUploadScreenState extends State<PrizeUploadScreen> {
   late PrizeDto item;
   bool _isLoading = false;
   bool _canEditContent = false;
+  bool _canDeleteContent = false;
   Color accentColor = AccentColorCache.accentColor;
 
   @override
@@ -44,8 +46,10 @@ class _PrizeUploadScreenState extends State<PrizeUploadScreen> {
 
   Future<void> _loadPermissions() async {
     final canEdit = await UserStorage.canEditContent();
+    final canDelete = await UserStorage.canDeleteContent();
     setState(() {
       _canEditContent = canEdit;
+      _canDeleteContent = canDelete;
     });
   }
 
@@ -97,6 +101,16 @@ class _PrizeUploadScreenState extends State<PrizeUploadScreen> {
     if (await CHECK_API(res, context)) {
       setState(() => item.images.removeAt(index));
       MessageModule(context, 'Фото видалено', MessageType.success);
+    }
+  }
+
+  Future<void> _deletePrize() async {
+    final token = await UserStorage.getToken();
+    final res = await DRAW_PRIZE_REMOVE(token, item);
+
+    if (await CHECK_API(res, context)) {
+      MessageModule(context, 'Видалено!', MessageType.success);
+      Navigator.pop(context, true);
     }
   }
 
@@ -155,6 +169,32 @@ class _PrizeUploadScreenState extends State<PrizeUploadScreen> {
                 text: _isLoading ? 'Збереження...' : 'Зберегти',
                 onPressed: _isLoading ? () {} : _savePrize,
               ),
+
+              // Разом із призом база видаляє й результати його розіграшу,
+              // тому приз із переможцем видалити не даємо.
+              if (_canDeleteContent &&
+                  item.id != null &&
+                  item.winnerParticipantId == null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 34, bottom: 16),
+                  child: Center(
+                    child: GestureDetector(
+                      onTap: () {
+                        ConfirmAndRun(
+                          context: context,
+                          dialogTitle: 'Видалити приз?',
+                          dialogMessage:
+                              'Цю дію неможливо скасувати. Приз і його фото будуть видалені назавжди.',
+                          action: _deletePrize,
+                        );
+                      },
+                      child: Text(
+                        'Видалити приз',
+                        style: TTTextStyle.subtitle,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
