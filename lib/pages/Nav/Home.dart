@@ -28,6 +28,7 @@ import 'Home/BuyingCars/BuyingCarsList.dart';
 import 'Home/Draw/DrawsPage.dart';
 import 'Home/Partners/PartnersPage.dart';
 import 'Home/SuggestionsPage.dart';
+import 'Home/home_blocks_order.dart';
 import 'Map/CityUsersMapScreen.dart';
 
 class Home extends StatefulWidget {
@@ -38,10 +39,22 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  /// Порядок блоків, коли сервер його не дав. Верхній ряд кнопок сюди не входить.
+  static const _defaultOrder = [
+    'birthdays',
+    'merch',
+    'partners',
+    'costs',
+    'world_map',
+    'draws',
+    'bazaar',
+  ];
+
   String userName = '---';
   bool _isEntryPaid = true;
 
   /// Статуси банерів з `GET /api/home-banners`: `active` | `inactive` | `hidden`.
+  /// Порядок ключів — порядок блоків на екрані зверху вниз.
   /// Порожня мапа (помилка, 401, ще не завантажено) — усі банери як звичайно.
   Map<String, String> _bannerStatuses = {};
 
@@ -69,7 +82,6 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final accentColor = AccentColorCache.accentColor;
-    // final birthdays = _birthdays;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Padding(
@@ -150,17 +162,6 @@ class _HomeState extends State<Home> {
                 ],
               ),
             ),
-            // --- Дні народження (вимкнено, код лишився на потім) ---
-            // if (birthdays != null &&
-            //     birthdays.items.isNotEmpty &&
-            //     !_isHidden('birthdays')) ...[
-            //   const SizedBox(height: 20),
-            //   BirthdaysStrip(
-            //     items: birthdays.items,
-            //     total: birthdays.total,
-            //     enabled: _isEnabled('birthdays'),
-            //   ),
-            // ],
             // --- Плашка про річний внесок ---
             // if (!_isEntryPaid) ...[
             //   const SizedBox(height: 20),
@@ -210,102 +211,12 @@ class _HomeState extends State<Home> {
             //     ),
             //   ),
             // ],
-            if (!_isHidden('merch')) ...[
-              const SizedBox(height: 20),
-              PromoCard(
-                imagePath: 'assets/ui/banners/merch.webp',
-                title: 'Мерч',
-                enabled: _isEnabled('merch'),
-                onButtonTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) =>
-                            MerchPage()), // Переход на экран публикаций
-                  );
-                },
-              ),
-            ],
-            if (!_isHidden('partners')) ...[
-              const SizedBox(height: 20),
-              PromoCard(
-                imagePath: 'assets/ui/banners/promotions_from_partners.webp',
-                title: 'Партнери TTclubUA',
-                enabled: _isEnabled('partners'),
-                onButtonTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) =>
-                            PartnersPage()), // Переход на экран публикаций
-                  );
-                },
-              ),
-            ],
-            if (!_isHidden('costs')) ...[
-              const SizedBox(height: 20),
-              PromoCard(
-                imagePath: 'assets/ui/banners/budget.webp',
-                title: 'Витрати клубу',
-                enabled: _isEnabled('costs'),
-                onButtonTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) =>
-                            CostsListScreen()), // Переход на экран витрат клубу
-                  );
-                },
-              ),
-            ],
-            if (!_isHidden('world_map')) ...[
-              const SizedBox(height: 20),
-              PromoCard(
-                imagePath: 'assets/ui/banners/ttclubua_in_world.webp',
-                title: 'TTclubUA у світі',
-                enabled: _isEnabled('world_map'),
-                onButtonTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) =>
-                            const CityUsersMapScreen()), // Переход на карту учасників
-                  );
-                },
-              ),
-            ],
-            if (!_isHidden('draws')) ...[
-              const SizedBox(height: 20),
-              PromoCard(
-                imagePath: 'assets/ui/banners/banner_raffle.webp',
-                title: 'Розіграші',
-                enabled: _isEnabled('draws'),
-                onButtonTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) =>
-                            DrawsPage()), // Переход на экран публикаций
-                  );
-                },
-              ),
-            ],
-            if (!_isHidden('bazaar')) ...[
-              const SizedBox(height: 20),
-              PromoCard(
-                imagePath: 'assets/ui/banners/buying_car.webp',
-                title: 'Базар',
-                enabled: _isEnabled('bazaar'),
-                onButtonTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) =>
-                            BuyingCarsList()), // Переход на экран публикаций
-                  );
-                },
-              ),
-            ],
+            for (final key
+                in orderHomeBlocks(_bannerStatuses.keys, _defaultOrder))
+              if (_buildBlock(key) case final block?) ...[
+                const SizedBox(height: 20),
+                block,
+              ],
             // const SizedBox(height: 20),
             // PromoCard(
             //   imagePath: 'assets/ui/banners/budget.webp',
@@ -351,6 +262,110 @@ class _HomeState extends State<Home> {
         ),
       ),
     );
+  }
+
+  /// Віджет блока за ключем або null, якщо показувати нічого:
+  /// блок прихований або ключ невідомий.
+  Widget? _buildBlock(String key) {
+    if (_isHidden(key)) return null;
+
+    switch (key) {
+      // Дні народження на головній вимкнено, код лишився на потім.
+      // case 'birthdays':
+      //   final birthdays = _birthdays;
+      //   if (birthdays == null || birthdays.items.isEmpty) return null;
+      //   return BirthdaysStrip(
+      //     items: birthdays.items,
+      //     total: birthdays.total,
+      //     enabled: _isEnabled('birthdays'),
+      //   );
+      case 'merch':
+        return PromoCard(
+          imagePath: 'assets/ui/banners/merch.webp',
+          title: 'Мерч',
+          enabled: _isEnabled('merch'),
+          onButtonTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (context) =>
+                      MerchPage()), // Переход на экран публикаций
+            );
+          },
+        );
+      case 'partners':
+        return PromoCard(
+          imagePath: 'assets/ui/banners/promotions_from_partners.webp',
+          title: 'Партнери TTclubUA',
+          enabled: _isEnabled('partners'),
+          onButtonTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (context) =>
+                      PartnersPage()), // Переход на экран публикаций
+            );
+          },
+        );
+      case 'costs':
+        return PromoCard(
+          imagePath: 'assets/ui/banners/budget.webp',
+          title: 'Витрати клубу',
+          enabled: _isEnabled('costs'),
+          onButtonTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (context) =>
+                      CostsListScreen()), // Переход на экран витрат клубу
+            );
+          },
+        );
+      case 'world_map':
+        return PromoCard(
+          imagePath: 'assets/ui/banners/ttclubua_in_world.webp',
+          title: 'TTclubUA у світі',
+          enabled: _isEnabled('world_map'),
+          onButtonTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (context) =>
+                      const CityUsersMapScreen()), // Переход на карту учасників
+            );
+          },
+        );
+      case 'draws':
+        return PromoCard(
+          imagePath: 'assets/ui/banners/banner_raffle.webp',
+          title: 'Розіграші',
+          enabled: _isEnabled('draws'),
+          onButtonTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (context) =>
+                      DrawsPage()), // Переход на экран публикаций
+            );
+          },
+        );
+      case 'bazaar':
+        return PromoCard(
+          imagePath: 'assets/ui/banners/buying_car.webp',
+          title: 'Базар',
+          enabled: _isEnabled('bazaar'),
+          onButtonTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (context) =>
+                      BuyingCarsList()), // Переход на экран публикаций
+            );
+          },
+        );
+      default:
+        return null;
+    }
   }
 
   Future<void> _loadUser() async {
