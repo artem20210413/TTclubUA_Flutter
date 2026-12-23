@@ -1,45 +1,38 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tt_club_ua/Storage/UserStorage.dart';
 import 'package:tt_club_ua/config/default.dart';
 import 'package:tt_club_ua/pages/Nav/Home/Merch/MerchPage.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../Storage/Cache/AccentColorCache.dart';
 import '../../Storage/Cache/DeviceInsetsCache.dart';
-import '../../api/routs.dart';
 // Дні народження на головній вимкнено, код лишився на потім.
 // import '../../api/routs/Dto/User/BirthdayItemDto.dart';
 import '../../api/routs/home_banners.dart';
 // import '../../api/routs/home_birthdays.dart';
-import '../../components/TTNeumorphicBox.dart';
+import '../../components/buttons/FaFaNavButton.dart';
 import '../../components/card/PromoCard.dart';
-import '../../components/card/TopActionCard.dart';
-import '../../components/generalModule.dart';
+import '../../components/card/UserAvatar.dart';
 // import '../../components/home/BirthdaysStrip.dart';
-import '../../utils/url_launcher.dart';
-import '../Nav.dart';
 import 'Admin/Costs/CostsListScreen.dart';
-import 'Calendar.dart';
-import 'Home/AnnualFeePage.dart';
 import 'Home/BuyingCars/BuyingCarsList.dart';
 import 'Home/Draw/DrawsPage.dart';
 import 'Home/Partners/PartnersPage.dart';
-import 'Home/SuggestionsPage.dart';
 import 'Home/home_blocks_order.dart';
 import 'Map/CityUsersMapScreen.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key});
+  /// Натискання на аватарку: Nav перемикає на вкладку профілю.
+  final VoidCallback onProfileTap;
+
+  const Home({super.key, required this.onProfileTap});
 
   @override
   State<Home> createState() => _HomeState();
 }
 
 class _HomeState extends State<Home> {
-  /// Порядок блоків, коли сервер його не дав. Верхній ряд кнопок сюди не входить.
+  /// Порядок блоків, коли сервер його не дав. Заголовок з аватаркою сюди не входить.
   static const _defaultOrder = [
     'birthdays',
     'merch',
@@ -51,6 +44,7 @@ class _HomeState extends State<Home> {
   ];
 
   String userName = '---';
+  String? _profileImage;
   bool _isEntryPaid = true;
 
   /// Статуси банерів з `GET /api/home-banners`: `active` | `inactive` | `hidden`.
@@ -81,86 +75,43 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = AccentColorCache.accentColor;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 113),
+        padding: EdgeInsets.fromLTRB(
+            16, 0, 16, FaFaNavButton.scrollBottomInset(context)),
         child: Column(
           children: [
             SizedBox(height: DeviceInsetsCache.viewPaddingTop + 6),
-            Padding(
-              padding: const EdgeInsets.only(left: 5, right: 5),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                // mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  TopActionCard(
-                    iconAsset: 'assets/svg/money.svg',
-                    iconSize: 40,
-                    iconColor: accentColor,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) =>
-                                AnnualFeePage()), // Переход на экран публикаций
-                        // AnnualFeePage()), // Переход на экран публикаций
-                      );
-                    },
+            Row(
+              children: [
+                const SizedBox(width: 2),
+                const Expanded(
+                  child: Text('TTclubUA', style: TTTextStyle.title),
+                ),
+                Semantics(
+                  button: true,
+                  label: 'Профіль',
+                  excludeSemantics: true,
+                  onTap: widget.onProfileTap,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.onProfileTap,
+                    child: SizedBox.square(
+                      dimension: 48,
+                      child: Center(
+                        child: UserAvatar(
+                          radius: 22,
+                          enableTap: false,
+                          uniqueKey: 'home_profile_avatar',
+                          name: userName,
+                          imageUrl: _profileImage,
+                        ),
+                      ),
+                    ),
                   ),
-
-                  // const SizedBox(width: 20),
-                  TopActionCard(
-                    iconAsset: 'assets/svg/telegram.svg',
-                    iconSize: 30,
-                    iconColor: accentColor,
-                    onTap: () async {
-                      UrlHelper.openExternal(
-                          context, Uri.parse('https://t.me/TTclubUaBot'),
-                          title: 'Перехід до Telegram',
-                          message:
-                              'Ви збираєтесь відкрити зовнішній застосунок Telegram. Продовжити?');
-                      // final Uri url = Uri.parse('https://t.me/TTclubUaBot');
-                      // await launchUrl(url,
-                      //     mode: LaunchMode.externalApplication);
-                    },
-                  ),
-                  // const SizedBox(width: 20),
-                  TopActionCard(
-                    iconAsset: 'assets/svg/instagram.svg',
-                    iconSize: 30,
-                    iconColor: accentColor,
-                    onTap: () async {
-                      UrlHelper.openExternal(
-                        context,
-                        Uri.parse(
-                            'https://www.instagram.com/ttclub_ua?igsh=MTEwaHFieXBsdmZxZQ=='),
-                        title: 'Перехід до Instagram',
-                        message:
-                            'Ви збираєтесь відкрити зовнішній застосунок Instagram. Продовжити?',
-                      );
-                      // final Uri url = Uri.parse(
-                      //     'https://www.instagram.com/ttclub_ua?igsh=MTEwaHFieXBsdmZxZQ==');
-                      // await launchUrl(url,
-                      //     mode: LaunchMode.externalApplication);
-                    },
-                  ),
-                  TopActionCard(
-                    iconAsset: 'assets/svg/lightbulb-filament.svg',
-                    iconSize: 30,
-                    iconColor: accentColor,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) =>
-                                SuggestionsPage()), // Переход на экран публикаций
-                      );
-                    },
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
             // --- Плашка про річний внесок ---
             // if (!_isEntryPaid) ...[
@@ -370,9 +321,12 @@ class _HomeState extends State<Home> {
 
   Future<void> _loadUser() async {
     final name = await UserStorage.getUserName();
+    final profileImage = await UserStorage.getProfileImagee();
     final isEntryPaid = await UserStorage.isEntryPaid();
+    if (!mounted) return;
     setState(() {
       userName = name ?? '--';
+      _profileImage = profileImage;
       _isEntryPaid = isEntryPaid;
     });
   }

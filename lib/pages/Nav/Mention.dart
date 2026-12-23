@@ -16,6 +16,7 @@ import '../../api/routs/car/car.dart';
 import '../../api/routs/root.dart';
 import '../../components/TTLoading.dart';
 import '../../components/buttons/CircleButton.dart';
+import '../../components/buttons/FaFaNavButton.dart';
 import '../../components/card/CarProfileCard.dart';
 import '../../components/inputs/CustomInputField.dart';
 import '../../components/interface/SearchBarWidgetState.dart';
@@ -274,6 +275,8 @@ class _MentionState extends State<Mention> {
                 : Expanded(
                     child: ListView.builder(
                       controller: _scrollController,
+                      padding: EdgeInsets.only(
+                          bottom: FaFaNavButton.scrollBottomInset(context)),
                       itemCount:
                           searchResults.length + (_isLoadingMore ? 1 : 0),
                       itemBuilder: (context, index) {

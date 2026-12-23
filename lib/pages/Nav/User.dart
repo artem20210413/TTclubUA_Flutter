@@ -3,7 +3,6 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tt_club_ua/Storage/Search/ImageUrlDto.dart';
@@ -11,14 +10,12 @@ import 'package:tt_club_ua/Storage/UserStorage.dart';
 import 'package:tt_club_ua/components/generalModule.dart';
 import 'package:tt_club_ua/api/routs/user.dart';
 import 'package:tt_club_ua/api/routs/root.dart';
-import 'package:tt_club_ua/config/HardConfig.dart';
 import 'package:tt_club_ua/config/LoadingTypeConfig.dart';
 import 'package:tt_club_ua/config/default.dart';
 import 'package:tt_club_ua/pages/Nav/Admin.dart';
 
 import '../../Storage/Cache/AccentColorCache.dart';
 import '../../Storage/Cache/DeviceInsetsCache.dart';
-import '../../api/routs.dart';
 import '../../api/routs/Dto/Car/CarDto.dart';
 import '../../api/routs/Dto/User/UserUpdateDto.dart';
 import '../../api/routs/auth.dart';
@@ -26,6 +23,7 @@ import '../../api/routs/car/car.dart';
 import '../../components/TTLoading.dart';
 import '../../components/TTNeumorphicBox.dart';
 import '../../components/buttons/CircleButton.dart';
+import '../../components/buttons/FaFaNavButton.dart';
 import '../../components/buttons/GlowingButton.dart';
 import '../../components/card/CarImageBlock.dart';
 import '../../components/card/UserAvatar.dart';
@@ -205,6 +203,7 @@ class _UserState extends State<User> {
       setState(() {
         userProfileImage = newImageUrl;
       });
+      await _refreshStoredUser();
     }
   }
 
@@ -241,6 +240,7 @@ class _UserState extends State<User> {
         'Фото профілю успішно видалено',
         MessageType.success,
       );
+      await _refreshStoredUser();
     } else {
       MessageModule(
         context,
@@ -250,18 +250,14 @@ class _UserState extends State<User> {
     }
   }
 
-  /// Інфа про збірку для баг-репортів: версія+білд, платформа, тип збірки.
-  String get _buildInfo =>
-      'TT Club UA ${HardConfig.version} · ${buildEnvironment()} · ${LoadingTypeConfig.type.name}';
-
-  Future<void> _copyBuildInfo() async {
-    await Clipboard.setData(ClipboardData(text: _buildInfo));
-    if (!mounted) return;
-    MessageModule(
-      context,
-      'Інформацію про збірку скопійовано',
-      MessageType.information,
-    );
+  /// Оновлює збережені дані користувача, щоб аватарка на головній
+  /// одразу була актуальною.
+  Future<void> _refreshStoredUser() async {
+    try {
+      await UserStorage.checkAndUpdate();
+    } catch (_) {
+      // Фото вже змінено; сховище оновиться під час наступного входу в профіль.
+    }
   }
 
   Widget build(BuildContext context) {
@@ -272,8 +268,11 @@ class _UserState extends State<User> {
         : SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             child: Padding(
-              padding: const EdgeInsets.only(
-                  top: 20, right: 20, bottom: 110, left: 20),
+              padding: EdgeInsets.only(
+                  top: 20,
+                  right: 20,
+                  bottom: FaFaNavButton.scrollBottomInset(context),
+                  left: 20),
               child: Column(
                 children: [
                   SizedBox(height: DeviceInsetsCache.viewPaddingTop),
@@ -827,26 +826,6 @@ class _UserState extends State<User> {
                         child: Text(
                           'Видалити акаунт назавжди',
                           style: TTTextStyle.subtitle,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Малопомітна версія збірки; тап копіює повну інфу.
-                  Padding(
-                    padding: const EdgeInsets.only(top: 28),
-                    child: Center(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _copyBuildInfo,
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Text(
-                            'Версія ${HardConfig.version}',
-                            style: TTTextStyle.caption.copyWith(
-                              color: TTColors.text_secondary.withOpacity(0.5),
-                              fontSize: 11,
-                            ),
-                          ),
                         ),
                       ),
                     ),

@@ -14,9 +14,11 @@ import 'package:tt_club_ua/pages/Nav/User.dart';
 
 import '../Services/PushNotificationService.dart';
 import '../Storage/Cache/DeviceInsetsCache.dart';
+import '../components/buttons/FaFaNavButton.dart';
 import '../components/buttons/NavCircleButton.dart';
 import 'AppUpdateService.dart';
 import 'Nav/Calendar.dart';
+import 'Nav/Information.dart';
 
 class Nav extends StatefulWidget {
   const Nav({super.key});
@@ -26,12 +28,21 @@ class Nav extends StatefulWidget {
 }
 
 class NavState extends State<Nav> {
+  static const _profileTab = 3;
+  static const _mentionTab = 4;
+
+  static const List<({String icon, String label})> _tabs = [
+    (icon: 'assets/svg/home.svg', label: 'Головна'),
+    (icon: 'assets/svg/calendar.svg', label: 'Календар'),
+    (icon: 'assets/svg/info.svg', label: 'Інформація'),
+    (icon: 'assets/svg/user.svg', label: 'Профіль'),
+  ];
+
   int _currentIndex = 0;
   bool _isAdmin = false; // Значение по умолчанию
   bool _isLoading = true; // Loading state
   List<Widget> _screens = [];
   bool isNavigationButtonsAndroid = false;
-  List<String> _navSvgs = [];
 
   @override
   void initState() {
@@ -68,6 +79,8 @@ class NavState extends State<Nav> {
 
   @override
   Widget build(BuildContext context) {
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
     return _isLoading
         ? Scaffold(body: CenterLoadingModule)
         : GestureDetector(
@@ -90,22 +103,24 @@ class NavState extends State<Nav> {
                 // ADD: центральная кнопка под вырез
                 floatingActionButtonLocation:
                     FloatingActionButtonLocation.centerDocked,
-                floatingActionButton: SizedBox(
-                  width: 64, height: 64,
-                  // child: FloatingActionButton(
-                  //   elevation: 0,
-                  //   onPressed: () {},
-                  //   child: const Icon(Icons.add, size: 28),
-                  // ),
-                ),
+                // З відкритою клавіатурою Scaffold підняв би кнопку над нею.
+                // Порожнє місце замість null — щоб не було анімації появи.
+                floatingActionButton: isKeyboardOpen
+                    ? const SizedBox.square(dimension: FaFaNavButton.size)
+                    : FaFaNavButton(
+                        isActive: _currentIndex == _mentionTab,
+                        onTap: () => setTab(_mentionTab),
+                      ),
 
                 bottomNavigationBar: AnimatedBottomNavigationBar.builder(
-                  itemCount: _navSvgs.length,
+                  itemCount: _tabs.length,
                   activeIndex: _currentIndex,
-                  onTap: (i) => setState(() => _currentIndex = i),
+                  onTap: setTab,
                   height: 80,
                   backgroundColor: TTColors.background_second.withOpacity(0.5),
                   gapLocation: GapLocation.center,
+                  // Кнопка + по 8 з кожного боку.
+                  gapWidth: FaFaNavButton.size + 16,
                   notchSmoothness: NotchSmoothness.verySmoothEdge,
                   leftCornerRadius: 24,
                   rightCornerRadius: 24,
@@ -121,7 +136,8 @@ class NavState extends State<Nav> {
                   borderWidth: 1.8,
                   scaleFactor: 0.0,
                   tabBuilder: (index, isActive) => NavCircleButton(
-                    iconAsset: _navSvgs[index],
+                    iconAsset: _tabs[index].icon,
+                    label: _tabs[index].label,
                     isActive: isActive,
                   ),
                 ),
@@ -145,21 +161,14 @@ class NavState extends State<Nav> {
 
   void _fetchScreens() {
     setState(() {
+      // Перші чотири — вкладки панелі в порядку _tabs, Mention відкриває
+      // лише центральна кнопка.
       _screens = [
-        const Home(),
-        const Mention(),
-        // if (_isAdmin) const Admin(),
+        Home(onProfileTap: () => setTab(_profileTab)),
         const Calendar(),
+        const Information(),
         const User(),
-      ];
-
-      // ДОБАВИТЬ: список иконок для animated_bottom_navigation_bar
-      _navSvgs = [
-        'assets/svg/home.svg',
-        'assets/svg/car.svg',
-        // if (_isAdmin) 'assets/svg/calendar.svg',
-        'assets/svg/calendar.svg',
-        'assets/svg/user.svg',
+        const Mention(),
       ];
     });
   }

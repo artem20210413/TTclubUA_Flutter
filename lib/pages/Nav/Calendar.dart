@@ -228,7 +228,8 @@ class _CalendarState extends State<Calendar> {
           padding: EdgeInsets.only(
               left: 16,
               right: 16,
-              bottom: 12,
+              // SafeArea вже відступає на висоту панелі; ще 36 — виступ «Фа-Фа».
+              bottom: 48,
               top: DeviceInsetsCache.viewPaddingTop),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
