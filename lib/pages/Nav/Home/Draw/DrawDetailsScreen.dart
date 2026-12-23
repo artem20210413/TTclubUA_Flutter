@@ -255,7 +255,7 @@ class _DrawDetailsScreenState extends State<DrawDetailsScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(draw!.descriptionController.text,
+                      SelectableText(draw!.descriptionController.text,
                           style: TTTextStyle.subtitle),
                       const SizedBox(height: 16),
 
