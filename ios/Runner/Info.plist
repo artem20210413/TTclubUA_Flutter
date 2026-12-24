@@ -16,6 +16,8 @@
     <string>6.0</string>
     <key>CFBundleName</key>
     <string>TT Club UA</string>
+    <key>kMDItemKeywords</key>
+    <string>тт, тт клуб, тт клаб, ттклуб, тт юа, ауді тт, фа-фа</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
