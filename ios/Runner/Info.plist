@@ -26,6 +26,8 @@
     <string>$(FLUTTER_BUILD_NUMBER)</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <key>NSCameraUsageDescription</key>
+    <string>Дозвольте доступ до камери, щоб сфотографувати зустрінуту TT і додати фото до «Фа-Фа».</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Дозвольте доступ до геолокації, щоб показати карту з учасниками клубу поруч з вами. Геопозиція використовується лише під час активного використання застосунку.</string>
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

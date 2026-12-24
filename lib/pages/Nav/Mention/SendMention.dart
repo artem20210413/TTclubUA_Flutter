@@ -6,9 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:tt_club_ua/Storage/Search/CarSearchDto.dart';
 import 'package:tt_club_ua/config/LoadingTypeConfig.dart';
 
-import '../../../Storage/UserStorage.dart';
-import '../../../api/routs/car/car.dart';
-import '../../../api/routs/root.dart';
+import '../../../Services/FaFaService.dart';
 import '../../../components/TTNeumorphicBox.dart';
 import '../../../components/buttons/GlowingButton.dart';
 import '../../../components/card/CarImageBlock.dart';
@@ -44,17 +42,20 @@ class _SendMentionScreenState extends State<SendMentionScreen> {
 
     setState(() => _isSending = true);
 
-    final token = await UserStorage.getToken();
-    final res = await SEND_MENTION(
-        token, _pickedImage, _descriptionController.text.trim(), widget.dto.id);
-
-    bool isSuccess = await CHECK_API(res, context);
+    final error = await FaFaService.send(
+      carId: widget.dto.id,
+      text: _descriptionController.text.trim(),
+      photo: _pickedImage,
+    );
+    if (!mounted) return;
     setState(() => _isSending = false);
 
-    if (isSuccess) {
-      MessageModule(context, 'Вітання передано', MessageType.success);
-      Navigator.pop(context);
+    if (error != null) {
+      MessageModule(context, error, MessageType.error);
+      return;
     }
+    MessageModule(context, 'Вітання передано', MessageType.success);
+    Navigator.pop(context);
   }
 
   @override

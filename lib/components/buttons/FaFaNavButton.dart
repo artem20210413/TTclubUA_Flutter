@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// Центральна кнопка нижнього меню, відкриває пошук машин для «Фа-Фа».
@@ -17,11 +18,15 @@ class FaFaNavButton extends StatefulWidget {
   static const double size = 72;
 
   final VoidCallback onTap;
+
+  /// Швидка «Фа-Фа» з камерою.
+  final VoidCallback? onLongPress;
   final bool isActive;
 
   const FaFaNavButton({
     super.key,
     required this.onTap,
+    this.onLongPress,
     this.isActive = false,
   });
 
@@ -73,6 +78,24 @@ class _FaFaNavButtonState extends State<FaFaNavButton>
     widget.onTap();
   }
 
+  void _onLongPress() {
+    _honk.reset();
+    _vibrate();
+    widget.onLongPress!();
+  }
+
+  /// Два сильні поштовхи, як «фа-фа».
+  static Future<void> _vibrate() async {
+    // На Android heavyImpact слабкий, найсильніший там vibrate. На iPhone
+    // навпаки: vibrate — довге гудіння, а не поштовх.
+    final impact = defaultTargetPlatform == TargetPlatform.android
+        ? HapticFeedback.vibrate
+        : HapticFeedback.heavyImpact;
+    impact();
+    await Future.delayed(const Duration(milliseconds: 140));
+    impact();
+  }
+
   /// Скільки пройшло від [start] мс, 0..1.
   double _progress(int start, int length) =>
       ((_honk.value * _duration.inMilliseconds - start) / length)
@@ -108,6 +131,7 @@ class _FaFaNavButtonState extends State<FaFaNavButton>
   Widget _buildButton() {
     final isActive = widget.isActive;
     const size = FaFaNavButton.size;
+    final onLongPress = widget.onLongPress == null ? null : _onLongPress;
 
     return Semantics(
       button: true,
@@ -115,8 +139,12 @@ class _FaFaNavButtonState extends State<FaFaNavButton>
       label: 'Фа-Фа',
       excludeSemantics: true,
       onTap: _onTap,
+      onLongPress: onLongPress,
+      onLongPressHint:
+          onLongPress == null ? null : 'Швидка Фа-Фа з камерою',
       child: GestureDetector(
         onTap: _onTap,
+        onLongPress: onLongPress,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           width: size,

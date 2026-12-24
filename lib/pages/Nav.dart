@@ -19,6 +19,7 @@ import '../components/buttons/NavCircleButton.dart';
 import 'AppUpdateService.dart';
 import 'Nav/Calendar.dart';
 import 'Nav/Information.dart';
+import 'Nav/Mention/QuickFaFaScreen.dart';
 
 class Nav extends StatefulWidget {
   const Nav({super.key});
@@ -112,6 +113,7 @@ class NavState extends State<Nav> {
                       : FaFaNavButton(
                           isActive: _currentIndex == _mentionTab,
                           onTap: () => setTab(_mentionTab),
+                          onLongPress: () => QuickFaFaScreen.open(context),
                         ),
 
                   bottomNavigationBar: AnimatedBottomNavigationBar.builder(
