@@ -34,6 +34,7 @@ import 'Services/DeepLinkService.dart';
 import 'navigation.dart';
 import 'Services/PushNotificationService.dart';
 import 'Storage/Cache/AccentColorCache.dart';
+import 'Storage/Cache/HomeBannersCache.dart';
 import 'config/HardConfig.dart';
 import 'config/LoadingTypeConfig.dart';
 
@@ -54,6 +55,7 @@ Future<void> main() async {
   await pushService.initialize(navigatorKey: navigatorKey);
 
   await AccentColorCache.init();
+  await HomeBannersCache.init();
   await initializeDateFormatting('uk_UA', null);
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,

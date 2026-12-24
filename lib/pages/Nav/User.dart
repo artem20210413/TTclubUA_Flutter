@@ -35,7 +35,6 @@ import '../../components/viewers/InstagramLink.dart';
 import '../../components/viewers/PhotoActionsButton.dart';
 import '../../components/viewers/PickAndCropImage.dart';
 import '../../components/viewers/TelegramLink.dart';
-import 'Admin/User/FinanceScreen.dart';
 import 'User/EditCarScreen.dart';
 import 'User/ProfileEditPage.dart';
 
@@ -794,21 +793,6 @@ class _UserState extends State<User> {
                       },
                     ),
 
-                  if (LoadingTypeConfig.showFinanceScreen)
-                    GlowingButton(
-                      margin: const EdgeInsets.only(top: 20),
-                      text: 'Мої відрахування',
-                      colorGrowing: accentColorButton,
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                FinanceScreen(userId: _dto.id),
-                          ),
-                        );
-                      },
-                    ),
                   Padding(
                     padding: const EdgeInsets.only(top: 34),
                     child: Center(

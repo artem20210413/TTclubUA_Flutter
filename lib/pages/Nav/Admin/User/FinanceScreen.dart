@@ -30,7 +30,15 @@ class FinanceScreen extends StatefulWidget {
 
   // final UserUpdateDto userOwner;
 
-  const FinanceScreen({super.key, required this.userId});
+  /// Екран відкрито зі «Скарбнички»: «Підтримати клуб» повертає на неї, а не
+  /// відкриває ще одну поверх.
+  final bool openedFromDonation;
+
+  const FinanceScreen({
+    super.key,
+    required this.userId,
+    this.openedFromDonation = false,
+  });
 
   @override
   State<FinanceScreen> createState() => _FinanceScreenState();
@@ -152,6 +160,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       text: 'Підтримати клуб',
                       // onPressed: _launchMonobankJar,
                       onPressed: (){
+                        if (widget.openedFromDonation) {
+                          Navigator.pop(context);
+                          return;
+                        }
                         Navigator.push(
                           context,
                           MaterialPageRoute(

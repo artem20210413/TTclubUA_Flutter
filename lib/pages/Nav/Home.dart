@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,11 +6,14 @@ import 'package:tt_club_ua/Storage/UserStorage.dart';
 import 'package:tt_club_ua/config/default.dart';
 import 'package:tt_club_ua/pages/Nav/Home/Merch/MerchPage.dart';
 
+import '../../Storage/Cache/AccentColorCache.dart';
 import '../../Storage/Cache/DeviceInsetsCache.dart';
+import '../../Storage/Cache/HomeBannersCache.dart';
 // Дні народження на головній вимкнено, код лишився на потім.
 // import '../../api/routs/Dto/User/BirthdayItemDto.dart';
 import '../../api/routs/home_banners.dart';
 // import '../../api/routs/home_birthdays.dart';
+import '../../components/TTLoading.dart';
 import '../../components/buttons/FaFaNavButton.dart';
 import '../../components/card/PromoCard.dart';
 import '../../components/card/UserAvatar.dart';
@@ -18,6 +22,7 @@ import 'Admin/Costs/CostsListScreen.dart';
 import 'Home/BuyingCars/BuyingCarsList.dart';
 import 'Home/Draw/DrawsPage.dart';
 import 'Home/Partners/PartnersPage.dart';
+import 'Home/AnnualFeePage.dart';
 import 'Home/home_blocks_order.dart';
 import 'Map/CityUsersMapScreen.dart';
 
@@ -41,6 +46,7 @@ class _HomeState extends State<Home> {
     'world_map',
     'draws',
     'bazaar',
+    'donation',
   ];
 
   String? userName;
@@ -49,8 +55,16 @@ class _HomeState extends State<Home> {
 
   /// Статуси банерів з `GET /api/home-banners`: `active` | `inactive` | `hidden`.
   /// Порядок ключів — порядок блоків на екрані зверху вниз.
-  /// Порожня мапа (помилка, 401, ще не завантажено) — усі банери як звичайно.
-  Map<String, String> _bannerStatuses = {};
+  ///
+  /// Беруться зі збереженої відповіді й не змінюються, поки екран відкритий:
+  /// інакше блоки переставлялися б на очах. Свіжа відповідь зберігається і
+  /// діє з наступного відкриття вкладки. null — перший запуск, чекаємо на
+  /// сервер; порожня мапа — усі банери як звичайно.
+  Map<String, String>? _bannerStatuses = HomeBannersCache.statuses;
+
+  /// Скільки на першому запуску чекати на сервер.
+  static const _firstLoadTimeout = Duration(seconds: 2);
+  Timer? _firstLoadTimer;
 
   // Дні народження на головній вимкнено, код лишився на потім.
   // /// Іменинники тижня з `GET /api/home/birthdays`. null — ще вантажиться
@@ -61,8 +75,25 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     _loadUser();
+    if (_bannerStatuses == null) {
+      _firstLoadTimer = Timer(_firstLoadTimeout, () => _showBlocks({}));
+    }
     _loadBannerStatuses();
     // _loadBannersThenBirthdays();
+  }
+
+  @override
+  void dispose() {
+    _firstLoadTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Показує блоки після першого завантаження. Якщо вони вже на екрані,
+  /// нічого не змінює.
+  void _showBlocks(Map<String, String> statuses) {
+    if (!mounted || _bannerStatuses != null) return;
+    _firstLoadTimer?.cancel();
+    setState(() => _bannerStatuses = statuses);
   }
 
   // /// Спершу статуси банерів: якщо блок днів народження прихований,
@@ -120,60 +151,65 @@ class _HomeState extends State<Home> {
               ],
             ),
             // --- Плашка про річний внесок ---
-            // if (!_isEntryPaid) ...[
-            //   const SizedBox(height: 20),
-            //   Container(
-            //     padding: const EdgeInsets.symmetric(horizontal: 5),
-            //     child: GestureDetector(
-            //       onTap: () {
-            //         Navigator.push(
-            //           context,
-            //           MaterialPageRoute(builder: (context) => AnnualFeePage()),
-            //         );
-            //       },
-            //       child: Container(
-            //         padding: const EdgeInsets.symmetric(
-            //             horizontal: 16, vertical: 12),
-            //         decoration: BoxDecoration(
-            //           // Використовуємо прозорий колір акценту для фону
-            //           color: TTColors.danger.withOpacity(0.1),
-            //           borderRadius: BorderRadius.circular(16),
-            //           border: Border.all(
-            //               color: TTColors.danger.withOpacity(0.4), width: 1),
-            //         ),
-            //         child: Row(
-            //           children: [
-            //             Icon(Icons.info_outline,
-            //                 color: TTColors.danger, size: 24),
-            //             const SizedBox(width: 12),
-            //             Expanded(
-            //               child: Column(
-            //                 crossAxisAlignment: CrossAxisAlignment.start,
-            //                 children: [
-            //                   Text('Річний внесок не внесено',
-            //                       style: TTTextStyle.title18),
-            //                   Text(
-            //                     'Зробіть це, щоб підтримати клуб. Якщо ви вважаєте, що це помилка, зверніться до адміністратора.',
-            //                     style: TTTextStyle.subtitle
-            //                         .copyWith(color: Colors.white70),
-            //                   ),
-            //                 ],
-            //               ),
-            //             ),
-            //             Icon(Icons.arrow_forward_ios,
-            //                 color: accentColor, size: 14),
-            //           ],
-            //         ),
-            //       ),
-            //     ),
-            //   ),
-            // ],
-            for (final key
-                in orderHomeBlocks(_bannerStatuses.keys, _defaultOrder))
-              if (_buildBlock(key) case final block?) ...[
-                const SizedBox(height: 20),
-                block,
-              ],
+            if (!_isEntryPaid) ...[
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const AnnualFeePage()),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      // Використовуємо прозорий колір акценту для фону
+                      color: TTColors.danger.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: TTColors.danger.withOpacity(0.4), width: 1),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline,
+                            color: TTColors.danger, size: 24),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Річний внесок не внесено',
+                                  style: TTTextStyle.title18),
+                              Text(
+                                'Зробіть це, щоб підтримати клуб. Якщо ви вважаєте, що це помилка, зверніться до адміністратора.',
+                                style: TTTextStyle.subtitle
+                                    .copyWith(color: Colors.white70),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.arrow_forward_ios,
+                            color: AccentColorCache.accentColor, size: 14),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (_bannerStatuses case final statuses?)
+              for (final key in orderHomeBlocks(statuses.keys, _defaultOrder))
+                if (_buildBlock(key) case final block?) ...[
+                  const SizedBox(height: 20),
+                  block,
+                ],
+            if (_bannerStatuses == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 160),
+                child: TTLoading(),
+              ),
             // const SizedBox(height: 20),
             // PromoCard(
             //   imagePath: 'assets/ui/banners/budget.webp',
@@ -266,7 +302,7 @@ class _HomeState extends State<Home> {
         );
       case 'costs':
         return PromoCard(
-          imagePath: 'assets/ui/banners/budget.webp',
+          imagePath: 'assets/ui/banners/costs.webp',
           title: 'Витрати клубу',
           enabled: _isEnabled('costs'),
           onButtonTap: () {
@@ -320,6 +356,18 @@ class _HomeState extends State<Home> {
             );
           },
         );
+      case 'donation':
+        return PromoCard(
+          imagePath: 'assets/ui/banners/budget.webp',
+          title: 'Скарбничка',
+          enabled: _isEnabled('donation'),
+          onButtonTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const AnnualFeePage()),
+            );
+          },
+        );
       default:
         return null;
     }
@@ -346,13 +394,15 @@ class _HomeState extends State<Home> {
       final data = (jsonDecode(res.body) as Map<String, dynamic>)['data'];
       if (data is! Map) return;
 
-      if (!mounted) return;
-      setState(() {
-        _bannerStatuses =
-            data.map((k, v) => MapEntry(k.toString(), v.toString()));
-      });
+      final statuses =
+          data.map((k, v) => MapEntry(k.toString(), v.toString()));
+      _showBlocks(statuses);
+      await HomeBannersCache.save(statuses);
     } catch (_) {
       // Мережа або парсинг: лишаємо банери як звичайно.
+    } finally {
+      // Перший запуск і відповіді немає — далі чекати нічого.
+      _showBlocks({});
     }
   }
 
@@ -375,7 +425,7 @@ class _HomeState extends State<Home> {
   //   }
   // }
 
-  bool _isHidden(String key) => _bannerStatuses[key] == 'hidden';
+  bool _isHidden(String key) => _bannerStatuses?[key] == 'hidden';
 
-  bool _isEnabled(String key) => _bannerStatuses[key] != 'inactive';
+  bool _isEnabled(String key) => _bannerStatuses?[key] != 'inactive';
 }

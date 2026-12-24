@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'dart:convert';
 import 'dart:ui';
 
-import '../../../Storage/Cache/AccentColorCache.dart';
 import '../../../Storage/UserStorage.dart';
 import '../../../api/routs.dart';
+import '../../../api/routs/finance.dart';
 import '../../../components/TTNeumorphicBox.dart';
-import '../../../components/buttons/GlowingButton.dart';
+import '../../../components/buttons/InfoRow.dart';
 import '../../../components/layout/TTScaffold.dart';
+import '../../../config/LoadingTypeConfig.dart';
 import '../../../config/default.dart';
 import '../../../utils/url_launcher.dart';
+import '../Admin/User/FinanceScreen.dart';
 
 class AnnualFeePage extends StatefulWidget {
   const AnnualFeePage({super.key});
@@ -21,6 +25,37 @@ class AnnualFeePage extends StatefulWidget {
 }
 
 class _AnnualFeePageState extends State<AnnualFeePage> {
+  /// Внески користувача за сезон, готовий текст. null — ще вантажиться,
+  /// помилка або внесків немає: тоді в рядку просто немає суми.
+  String? _seasonTotal;
+
+  @override
+  void initState() {
+    super.initState();
+    if (LoadingTypeConfig.showFinanceScreen) _loadSeasonTotal();
+  }
+
+  Future<void> _loadSeasonTotal() async {
+    try {
+      final userId = await UserStorage.getId();
+      if (userId == null) return;
+
+      final token = await UserStorage.getToken();
+      final res = await FINANCE_STATISTICS(token, userId);
+      if (res.statusCode != 200) return;
+
+      final data = (jsonDecode(res.body) as Map<String, dynamic>)['data'];
+      if (data is! Map) return;
+
+      final total = num.tryParse('${data['last_year']}');
+      if (total == null || total <= 0 || !mounted) return;
+      setState(() =>
+          _seasonTotal = '${NumberFormat('#,##0.##', 'uk').format(total)} ₴');
+    } catch (_) {
+      // Сума другорядна: без неї рядок працює як звичайно.
+    }
+  }
+
   Future<void> _launchMonobankJar() async {
     final userID = await UserStorage.getId();
 
@@ -33,6 +68,22 @@ class _AnnualFeePageState extends State<AnnualFeePage> {
     );
     // await launchUrl(url, mode: LaunchMode.externalApplication);
   }
+
+  Future<void> _openMyFinance() async {
+    final userId = await UserStorage.getId();
+    if (userId == null || !mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FinanceScreen(
+          userId: userId,
+          openedFromDonation: true,
+        ),
+      ),
+    );
+  }
+
   Future<String> _getJarUrl() async {
     final userID = await UserStorage.getId();
     return URL_REDIRECT_JAK.replaceAll('{userId}', userID.toString());
@@ -41,7 +92,6 @@ class _AnnualFeePageState extends State<AnnualFeePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Color accentColor = AccentColorCache.accentColor;
 
     return TTScaffold(
       title: 'Підтримка TT Club UA',
@@ -142,6 +192,15 @@ class _AnnualFeePageState extends State<AnnualFeePage> {
             ),
 
             const SizedBox(height: 24),
+            if (LoadingTypeConfig.showFinanceScreen)
+              InfoRow(
+                iconAsset: 'assets/svg/clock-counter-clockwise.svg',
+                title: 'Мої відрахування',
+                subtitle:
+                    _seasonTotal == null ? 'Історія внесків' : 'Цього сезону',
+                value: _seasonTotal,
+                onTap: _openMyFinance,
+              ),
 
             // секція "Що входить"
             // TTNeumorphicBox(

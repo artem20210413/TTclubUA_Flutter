@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/svg.dart';
 
-import '../../Storage/Cache/AccentColorCache.dart';
 import '../../Storage/Cache/DeviceInsetsCache.dart';
 import '../../api/routs.dart';
 import '../../components/buttons/FaFaNavButton.dart';
+import '../../components/buttons/InfoRow.dart';
 import '../../components/generalModule.dart';
 import '../../config/HardConfig.dart';
 import '../../config/LoadingTypeConfig.dart';
@@ -49,7 +48,7 @@ class Information extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _InfoRow(
+                InfoRow(
                   iconAsset: 'assets/svg/money.svg',
                   title: 'Скарбничка',
                   subtitle: 'Підтримати клуб',
@@ -59,7 +58,7 @@ class Information extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _InfoRow(
+                InfoRow(
                   iconAsset: 'assets/svg/telegram.svg',
                   title: 'Telegram',
                   subtitle: 'Бот клубу',
@@ -73,7 +72,7 @@ class Information extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _InfoRow(
+                InfoRow(
                   iconAsset: 'assets/svg/instagram.svg',
                   title: 'Instagram',
                   subtitle: 'Сторінка клубу',
@@ -88,7 +87,7 @@ class Information extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _InfoRow(
+                InfoRow(
                   iconAsset: 'assets/svg/lightbulb-filament.svg',
                   title: 'Подати пропозицію',
                   subtitle: 'Ідеї та помилки в застосунку',
@@ -121,86 +120,6 @@ class Information extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String iconAsset;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  /// Дія веде в інший застосунок, тож замість стрілки інша іконка.
-  final bool isExternal;
-
-  const _InfoRow({
-    required this.iconAsset,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.isExternal = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.black.withOpacity(0.3),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: TTColors.input),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(17, 15, 12, 15),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: TTColors.input,
-                ),
-                child: SvgPicture.asset(
-                  iconAsset,
-                  width: 26,
-                  height: 26,
-                  colorFilter: ColorFilter.mode(
-                    AccentColorCache.accentColor,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: TTTextStyle.title18.copyWith(fontSize: 17)),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: TTTextStyle.subtitle),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Однакова ширина, щоб обидві іконки стояли на одній осі.
-              SizedBox(
-                width: 24,
-                child: Icon(
-                  isExternal ? Icons.open_in_new : Icons.chevron_right,
-                  size: isExternal ? 20 : 24,
-                  color: AccentColorCache.accentColor,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
