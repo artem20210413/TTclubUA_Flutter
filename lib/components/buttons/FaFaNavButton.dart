@@ -84,16 +84,13 @@ class _FaFaNavButtonState extends State<FaFaNavButton>
     widget.onLongPress!();
   }
 
-  /// Два сильні поштовхи, як «фа-фа».
+  /// На iPhone vibrate — одне довге гудіння, на Android — короткий поштовх,
+  /// тож там їх два, як «фа-фа».
   static Future<void> _vibrate() async {
-    // На Android heavyImpact слабкий, найсильніший там vibrate. На iPhone
-    // навпаки: vibrate — довге гудіння, а не поштовх.
-    final impact = defaultTargetPlatform == TargetPlatform.android
-        ? HapticFeedback.vibrate
-        : HapticFeedback.heavyImpact;
-    impact();
+    HapticFeedback.vibrate();
+    if (defaultTargetPlatform != TargetPlatform.android) return;
     await Future.delayed(const Duration(milliseconds: 140));
-    impact();
+    HapticFeedback.vibrate();
   }
 
   /// Скільки пройшло від [start] мс, 0..1.

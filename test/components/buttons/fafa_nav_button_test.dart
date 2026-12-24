@@ -26,7 +26,7 @@ void main() {
   });
 
   testWidgets(
-      'довге натискання: подвійна вібрація і своя дія, звичайна не спрацьовує',
+      'довге натискання: вібрація і своя дія, звичайна не спрацьовує',
       (tester) async {
     final semantics = tester.ensureSemantics();
     var taps = 0;
@@ -49,10 +49,9 @@ void main() {
     await tester.longPress(find.byType(FaFaNavButton));
     expect((taps, longPresses), (0, 1));
     await tester.pump(const Duration(milliseconds: 200));
-    final impact = defaultTargetPlatform == TargetPlatform.iOS
-        ? 'HapticFeedbackType.heavyImpact'
-        : null;
-    expect(haptics, [impact, impact]);
+    // null — саме vibrate, без типу поштовху.
+    expect(haptics,
+        defaultTargetPlatform == TargetPlatform.iOS ? [null] : [null, null]);
 
     await tester.tap(find.byType(FaFaNavButton));
     expect((taps, longPresses), (1, 1));
