@@ -11,6 +11,21 @@ Widget CenterLoadingModule = Center(child: LoadingModule);
 
 enum MessageType { information, success, error }
 
+/// Тема для Scaffold із центральною кнопкою в панелі: повідомлення з'являються
+/// карткою над кнопкою. Звичайні, на всю ширину, штовхали б кнопку вгору,
+/// і виріз панелі зникав би.
+ThemeData floatingMessagesTheme(ThemeData theme) => theme.copyWith(
+      snackBarTheme: theme.snackBarTheme.copyWith(
+        behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.fromLTRB(16, 5, 16, 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: _floatingMessageRadius,
+        ),
+      ),
+    );
+
+final _floatingMessageRadius = BorderRadius.circular(16);
+
 void MessageModule(BuildContext context, String text, MessageType type) {
   final Color accent = switch (type) {
     MessageType.error => TTColors.danger,
@@ -27,12 +42,19 @@ void MessageModule(BuildContext context, String text, MessageType type) {
 
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      behavior: SnackBarBehavior.fixed,              // полноширинно снизу
+      // behavior не задано: типово повідомлення на всю ширину знизу, а на
+      // головних вкладках — плаваюче, див. floatingMessagesTheme.
       backgroundColor: Colors.transparent,
       elevation: 0,
       duration: const Duration(seconds: 3),
       padding: EdgeInsets.zero,
-      content: Container(
+      content: Builder(builder: (context) {
+        // Повідомлення малює Scaffold, на якому воно з'явилось, тож вигляд
+        // залежить від його теми, а не від екрана, що викликав.
+        final isFloating = Theme.of(context).snackBarTheme.behavior ==
+            SnackBarBehavior.floating;
+
+        return Container(
         width: double.infinity,
         padding: EdgeInsets.fromLTRB(18, 14, 18, 14), // EdgeInsets.fromLTRB(18, 14, 18, 14 + bottom)
         decoration: BoxDecoration(
@@ -40,7 +62,10 @@ void MessageModule(BuildContext context, String text, MessageType type) {
             begin: Alignment.topLeft, end: Alignment.bottomRight,
             colors: [Color(0xFF1A1A1A), Color(0xFF141414)],
           ),
-          border: Border(top: BorderSide(color: accent.withOpacity(0.65), width: 1)),
+          borderRadius: isFloating ? _floatingMessageRadius : null,
+          border: isFloating
+              ? Border.all(color: accent.withOpacity(0.35))
+              : Border(top: BorderSide(color: accent.withOpacity(0.65), width: 1)),
           boxShadow: [
             BoxShadow(color: accent.withOpacity(0.35), blurRadius: 22, spreadRadius: -2),
             BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 12, offset: const Offset(0, -2)),
@@ -63,7 +88,8 @@ void MessageModule(BuildContext context, String text, MessageType type) {
             ),
           ],
         ),
-      ),
+        );
+      }),
     ),
   );
 }

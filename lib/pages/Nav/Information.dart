@@ -49,13 +49,6 @@ class Information extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: const Text('Інформація', style: TTTextStyle.title),
-                ),
-                const SizedBox(height: 20),
                 _InfoRow(
                   iconAsset: 'assets/svg/money.svg',
                   title: 'Скарбничка',
@@ -70,6 +63,7 @@ class Information extends StatelessWidget {
                   iconAsset: 'assets/svg/telegram.svg',
                   title: 'Telegram',
                   subtitle: 'Бот клубу',
+                  isExternal: true,
                   onTap: () => UrlHelper.openExternal(
                     context,
                     Uri.parse('https://t.me/TTclubUaBot'),
@@ -83,6 +77,7 @@ class Information extends StatelessWidget {
                   iconAsset: 'assets/svg/instagram.svg',
                   title: 'Instagram',
                   subtitle: 'Сторінка клубу',
+                  isExternal: true,
                   onTap: () => UrlHelper.openExternal(
                     context,
                     Uri.parse(
@@ -136,11 +131,15 @@ class _InfoRow extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
 
+  /// Дія веде в інший застосунок, тож замість стрілки інша іконка.
+  final bool isExternal;
+
   const _InfoRow({
     required this.iconAsset,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.isExternal = false,
   });
 
   @override
@@ -188,7 +187,16 @@ class _InfoRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: TTColors.text_secondary),
+              const SizedBox(width: 8),
+              // Однакова ширина, щоб обидві іконки стояли на одній осі.
+              SizedBox(
+                width: 24,
+                child: Icon(
+                  isExternal ? Icons.open_in_new : Icons.chevron_right,
+                  size: isExternal ? 20 : 24,
+                  color: AccentColorCache.accentColor,
+                ),
+              ),
             ],
           ),
         ),

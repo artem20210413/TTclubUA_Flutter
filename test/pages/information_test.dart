@@ -27,6 +27,10 @@ void main() {
     ]) {
       expect(find.text(title), findsOneWidget);
     }
+    expect(find.text('Інформація'), findsNothing);
+    // Екрани застосунку й зовнішні посилання мають різні іконки.
+    expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
+    expect(find.byIcon(Icons.open_in_new), findsNWidgets(2));
     // Версія внизу, але вище кнопки «Фа-Фа» (80 панель + 36 виступ).
     final version = tester.getRect(find.text('Версія 1.4.4+40'));
     expect(version.bottom, lessThanOrEqualTo(700 - 116));
