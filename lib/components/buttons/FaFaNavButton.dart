@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -10,7 +11,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 ///
 /// Навмисно не FloatingActionButton: в інших екранів є свої, і однаковий
 /// Hero-тег дав би помилку або зайву анімацію під час переходу.
-class FaFaNavButton extends StatelessWidget {
+///
+/// Після запуску застосунку один раз «сигналить» двічі, щоб її помітили.
+class FaFaNavButton extends StatefulWidget {
   static const double size = 72;
 
   final VoidCallback onTap;
@@ -28,16 +31,92 @@ class FaFaNavButton extends StatelessWidget {
   static double scrollBottomInset(BuildContext context) =>
       math.max(128, MediaQuery.paddingOf(context).bottom + size / 2 + 12);
 
+  /// Чи вже сигналила в цьому запуску. Кнопка перестворюється (клавіатура,
+  /// повторний вхід), тож стан зберігається поза нею.
+  static bool _hasHonked = false;
+
+  @visibleForTesting
+  static void resetHonk() => _hasHonked = false;
+
+  @override
+  State<FaFaNavButton> createState() => _FaFaNavButtonState();
+}
+
+class _FaFaNavButtonState extends State<FaFaNavButton>
+    with SingleTickerProviderStateMixin {
+  // Пауза, щоб екран встиг з'явитися, потім два сигнали.
+  static const _duration = Duration(milliseconds: 2400);
+  static const _firstHonk = 800;
+  static const _secondHonk = 1250;
+  static const _honkLength = 380;
+  static const _waveLength = 900;
+
+  late final _honk = AnimationController(vsync: this, duration: _duration);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (FaFaNavButton._hasHonked) return;
+    FaFaNavButton._hasHonked = true;
+    // Користувач просив систему зменшити рух.
+    if (!MediaQuery.disableAnimationsOf(context)) _honk.forward();
+  }
+
+  @override
+  void dispose() {
+    _honk.dispose();
+    super.dispose();
+  }
+
+  void _onTap() {
+    _honk.reset();
+    widget.onTap();
+  }
+
+  /// Скільки пройшло від [start] мс, 0..1.
+  double _progress(int start, int length) =>
+      ((_honk.value * _duration.inMilliseconds - start) / length)
+          .clamp(0.0, 1.0);
+
   @override
   Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _honk,
+      builder: (context, child) {
+        var lift = 0.0;
+        var angle = 0.0;
+        for (final start in [_firstHonk, _secondHonk]) {
+          final t = _progress(start, _honkLength);
+          lift += math.sin(t * math.pi);
+          angle += math.sin(t * math.pi * 4) * (1 - t);
+        }
+        return CustomPaint(
+          painter: _WavesPainter([
+            _progress(_firstHonk, _waveLength),
+            _progress(_secondHonk, _waveLength),
+          ]),
+          child: Transform.rotate(
+            angle: angle * 0.14,
+            child: Transform.scale(scale: 1 + lift * 0.12, child: child),
+          ),
+        );
+      },
+      child: _buildButton(),
+    );
+  }
+
+  Widget _buildButton() {
+    final isActive = widget.isActive;
+    const size = FaFaNavButton.size;
+
     return Semantics(
       button: true,
       selected: isActive,
       label: 'Фа-Фа',
       excludeSemantics: true,
-      onTap: onTap,
+      onTap: _onTap,
       child: GestureDetector(
-        onTap: onTap,
+        onTap: _onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           width: size,
@@ -61,4 +140,31 @@ class FaFaNavButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Кільця, що розходяться від кнопки. 0 та 1 — кільця не видно.
+class _WavesPainter extends CustomPainter {
+  final List<double> waves;
+
+  const _WavesPainter(this.waves);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final t in waves) {
+      if (t <= 0 || t >= 1) continue;
+      final eased = Curves.easeOut.transform(t);
+      canvas.drawCircle(
+        size.center(Offset.zero),
+        size.width / 2 * (1 + eased * 0.75),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5 * (1 - t) + 0.5
+          ..color = Colors.white.withOpacity(0.6 * (1 - t)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WavesPainter oldDelegate) =>
+      !listEquals(oldDelegate.waves, waves);
 }
