@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tt_club_ua/Storage/UserStorage.dart';
+import 'package:tt_club_ua/components/TTLoadError.dart';
 import 'package:tt_club_ua/components/TTLoading.dart';
 import 'package:tt_club_ua/pages/Nav/Mention/Profile.dart';
 import 'package:tt_club_ua/pages/Onboarding.dart';
@@ -39,7 +40,7 @@ Future<http.Response> _senderOk() => _json(_sender);
 late _Answer _session;
 late _Answer _profile;
 
-final _error = find.textContaining('Не вдалося завантажити');
+final _error = find.text('Заглохли');
 
 Future<void> _run(Future<void> Function() body) => http.runWithClient(
       body,
@@ -74,7 +75,7 @@ void main() {
     ('немає мережі', _offline),
     ('помилка сервера', _broken),
   ]) {
-    testWidgets('профіль: $name → «Повторити» відкриває', (tester) async {
+    testWidgets('профіль: $name → «Завести знову» відкриває', (tester) async {
       await _run(() async {
         _session = answer;
         _profile = answer;
@@ -84,7 +85,7 @@ void main() {
 
         _session = _meOk;
         _profile = _senderOk;
-        await tester.tap(find.text('Повторити'));
+        await tester.tap(find.text('Завести знову'));
         await _settle(tester);
         expect(find.text('Відправник'), findsOneWidget);
         expect(_error, findsNothing);
@@ -92,6 +93,22 @@ void main() {
       });
     });
   }
+
+  testWidgets('помилка вміщується на 320 і зі шрифтом 200%', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var retries = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: TTLoadError(onRetry: () => retries++)),
+    ));
+    await tester.ensureVisible(find.text('Завести знову'));
+    await tester.pump();
+    await tester.tap(find.text('Завести знову'));
+    expect(retries, 1);
+  });
 
   testWidgets('профіль: сервер мовчить → помилка через 15 с', (tester) async {
     await _run(() async {
@@ -126,7 +143,7 @@ void main() {
     });
   });
 
-  testWidgets('старт без мережі: помилка, «Повторити» веде в застосунок',
+  testWidgets('старт без мережі: помилка, «Завести знову» веде в застосунок',
       (tester) async {
     await _run(() async {
       _session = _offline;
@@ -139,7 +156,7 @@ void main() {
       expect(await UserStorage.getToken(), 't');
 
       _session = _meOk;
-      await tester.tap(find.text('Повторити'));
+      await tester.tap(find.text('Завести знову'));
       await _settle(tester);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('NAV'), findsOneWidget);

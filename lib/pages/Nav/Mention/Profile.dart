@@ -151,6 +151,8 @@ class _ProfileState extends State<Profile> {
   }
 
   Widget build(BuildContext context) {
+    if (_hasError) return TTScaffold(body: TTLoadError(onRetry: _load));
+
     final screenSize = MediaQuery.of(context).size;
 
     return TTScaffold(
@@ -178,9 +180,7 @@ class _ProfileState extends State<Profile> {
             padding: EdgeInsets.only(top: 0, bottom: 4, left: 0, right: 8),
             child: _isLoading
                 ? const TTLoading()
-                : _hasError
-                    ? TTLoadError(onRetry: _load)
-                    : Padding(
+                : Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
                       children: [
