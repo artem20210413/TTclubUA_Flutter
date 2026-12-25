@@ -30,7 +30,10 @@ import 'SendMention.dart';
 class Profile extends StatefulWidget {
   final int? id;
 
-  const Profile({super.key, this.id});
+  /// Профіль відкрито з пуша «Фа-Фа»: можна привітати у відповідь.
+  final bool fromFaFa;
+
+  const Profile({super.key, this.id, this.fromFaFa = false});
 
   @override
   State<Profile> createState() => _ProfileState();
@@ -154,9 +157,13 @@ class _ProfileState extends State<Profile> {
     });
   }
 
-  /// Як у гаражі: не собі й не тому, хто вийшов з клубу.
+  /// Лише у відповідь на «Фа-Фа» з пуша. Як у гаражі: не собі й не тому,
+  /// хто вийшов з клубу.
   bool get _canFaFa =>
-      _otherUserJson != null && _dto.active && _dto.cars.isNotEmpty;
+      widget.fromFaFa &&
+      _otherUserJson != null &&
+      _dto.active &&
+      _dto.cars.isNotEmpty;
 
   void _openFaFa(int carIndex) {
     final dto = CarSearchDto.fromJson({

@@ -45,6 +45,7 @@ void main() {
     required int id,
     required Future<void> Function() body,
     bool active = true,
+    bool fromFaFa = true,
     List roles = const [],
     Size size = const Size(390, 844),
   }) async {
@@ -58,7 +59,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await http.runWithClient(() async {
-      await t.pumpWidget(MaterialApp(home: Profile(id: id)));
+      await t.pumpWidget(MaterialApp(home: Profile(id: id, fromFaFa: fromFaFa)));
       await _settle(t);
       await body();
     },
@@ -104,6 +105,13 @@ void main() {
       expect(find.byType(SendMentionScreen), findsNothing);
       expect(find.byType(Profile), findsOneWidget);
       await t.pump(const Duration(seconds: 5));
+    });
+  });
+
+  testWidgets('профіль відкрито не з пуша: кнопки немає', (t) async {
+    await run(t, id: 9, fromFaFa: false, body: () async {
+      expect(find.text('AA 0011 TT'), findsOneWidget);
+      expect(_button, findsNothing);
     });
   });
 

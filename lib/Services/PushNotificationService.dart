@@ -151,7 +151,8 @@ class PushNotificationService {
         final senderId = int.tryParse('${data['sender_id'] ?? ''}');
         if (senderId == null) return;
         navigator.push(
-          MaterialPageRoute(builder: (_) => Profile(id: senderId)),
+          MaterialPageRoute(
+              builder: (_) => Profile(id: senderId, fromFaFa: true)),
         );
     }
   }
