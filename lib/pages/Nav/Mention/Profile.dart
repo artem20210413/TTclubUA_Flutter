@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -8,11 +9,14 @@ import 'package:tt_club_ua/components/viewers/TelegramLink.dart';
 import 'package:tt_club_ua/config/default.dart';
 
 import '../../../Storage/Cache/AccentColorCache.dart';
+import '../../../Storage/Search/CarSearchDto.dart';
 import '../../../Storage/Search/UserSearchDto.dart';
 import '../../../api/routs/Dto/User/UserUpdateDto.dart';
 import '../../../api/routs/User.dart';
 import '../../../components/buttons/GlassFabFloatingButton.dart';
+import '../../../components/buttons/GlowingButton.dart';
 import '../Admin/User/UpdateUserScreen.dart';
+import '../../../components/TTLoadError.dart';
 import '../../../components/TTLoading.dart';
 import '../../../components/TTNeumorphicBox.dart';
 import '../../../components/card/CarImageBlock.dart';
@@ -20,6 +24,8 @@ import '../../../components/inputs/CustomInputField.dart';
 import '../../../components/layout/TTScaffold.dart';
 import '../../../components/viewers/InstagramLink.dart';
 import '../../../config/LoadingTypeConfig.dart';
+import '../../../utils/RetrySnackBar.dart';
+import 'SendMention.dart';
 
 class Profile extends StatefulWidget {
   final int? id;
@@ -34,6 +40,7 @@ class _ProfileState extends State<Profile> {
   late UserUpdateDto _dto;
 
   bool _isLoading = true;
+  bool _hasError = false;
   bool _isAdmin = false;
 
   /// JSON of another user's profile (null when viewing your own) — passed to
@@ -50,34 +57,70 @@ class _ProfileState extends State<Profile> {
     _load();
   }
 
-  @override
   Future<void> _load() async {
-    await UserStorage.checkAndUpdate();
-
-    String? localProfileImage = await UserStorage.getProfileImagee();
-    dynamic json = await UserStorage.getUserInfo();
-
-    if (widget.id != null && widget.id != json['id']) {
-      final token = await UserStorage.getToken();
-      final resUs = await USER_FIND(token, widget.id ?? 1);
-      json = await jsonDecode(resUs.body)['data'];
-      localProfileImage = await (json['profile_image'] ?? null);
-      _otherUserJson = json;
+    if (_hasError) {
+      setState(() {
+        _hasError = false;
+        _isLoading = true;
+      });
     }
-    final isAdmin = await UserStorage.isAdmin();
-    if (!mounted) return;
-    setState(() {
-      _isAdmin = isAdmin;
-      _dto = UserUpdateDto.fromJson(json);
-      userProfileImage = localProfileImage ?? userProfileImage;
-      _isLoading = false;
-      print(_dto.isBirthdayToday);
-    });
+
+    try {
+      // Паралельно з профілем, щоб не чекати два таймаути поспіль.
+      final session = _refreshSession();
+
+      Map<String, dynamic>? json = await UserStorage.getUserInfo();
+      final isOther = widget.id != null && widget.id != json?['id'];
+      if (isOther) {
+        final token = await UserStorage.getToken();
+        final res = await USER_FIND(token, widget.id!);
+        if (res.statusCode != 200) {
+          throw Exception('USER_FIND ${res.statusCode}');
+        }
+        json = jsonDecode(res.body)['data'];
+      }
+      await session;
+      if (!isOther) json = await UserStorage.getUserInfo();
+
+      final dto = UserUpdateDto.fromJson(json!);
+      final isAdmin = await UserStorage.isAdmin();
+      if (!mounted) return;
+      setState(() {
+        _isAdmin = isAdmin;
+        _dto = dto;
+        _otherUserJson = isOther ? json : null;
+        userProfileImage = json!['profile_image'] ?? USER_PROFILE_IMAGE_DEFAULT;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Profile load failed: $e');
+      if (!mounted) return;
+      if (_isLoading) {
+        setState(() {
+          _hasError = true;
+          _isLoading = false;
+        });
+      } else {
+        // Не оновилось після редагування: лишаємо вже показаний профіль.
+        showRetrySnackBar(context, 'Не вдалося оновити профіль',
+            onRetry: _load);
+      }
+      return;
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future.delayed(const Duration(seconds: 1));
       if (mounted) _runCarsHintScroll();
     });
+  }
+
+  /// Оновлює власні дані й ролі. Без них профіль усе одно можна показати.
+  Future<void> _refreshSession() async {
+    try {
+      await UserStorage.checkAndUpdate();
+    } catch (e) {
+      debugPrint('Session refresh failed: $e');
+    }
   }
 
   @override
@@ -111,7 +154,24 @@ class _ProfileState extends State<Profile> {
     });
   }
 
+  /// Як у гаражі: не собі й не тому, хто вийшов з клубу.
+  bool get _canFaFa =>
+      _otherUserJson != null && _dto.active && _dto.cars.isNotEmpty;
+
+  void _openFaFa(int carIndex) {
+    final dto = CarSearchDto.fromJson({
+      ..._otherUserJson!['cars'][carIndex],
+      'user': _otherUserJson,
+    });
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SendMentionScreen(dto: dto)),
+    );
+  }
+
   Widget build(BuildContext context) {
+    if (_hasError) return TTScaffold(body: TTLoadError(onRetry: _load));
+
     final screenSize = MediaQuery.of(context).size;
 
     return TTScaffold(
@@ -132,9 +192,12 @@ class _ProfileState extends State<Profile> {
               },
             )
           : null,
-      body: Column(
-        children: [
-          TTNeumorphicBox(
+      body: SingleChildScrollView(
+        // Знизу місце під кнопку редагування, щоб не закривала «Фа-Фа».
+        padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom +
+                (_isAdmin && _otherUserJson != null ? 80 : 0)),
+        child: TTNeumorphicBox(
             margin: EdgeInsets.only(top: 16, bottom: 16, left: 20, right: 12),
             padding: EdgeInsets.only(top: 0, bottom: 4, left: 0, right: 8),
             child: _isLoading
@@ -291,8 +354,14 @@ class _ProfileState extends State<Profile> {
                         if (_dto.cars.isEmpty) const SizedBox.shrink(),
 
                         SizedBox(
-                          height: screenSize.width *
-                              0.72, // высота блока с машинами
+                          // высота блока с машинами: на вузьких екранах не
+                          // менше, ніж фото з підписами
+                          height: max(screenSize.width * 0.72,
+                                  screenSize.width * 0.43 +
+                                      42 +
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(80)) +
+                              (_canFaFa ? 72 : 0),
                           child: ListView.separated(
                             controller: _carsScrollController,
                             scrollDirection: Axis.horizontal,
@@ -318,6 +387,11 @@ class _ProfileState extends State<Profile> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     CarImageBlock(
+                                      // Заглушка однакова в кількох авто, а
+                                      // теги Hero мають бути різні.
+                                      uniqueKey: imageUrl == CAR_IMAGE_DEFAULT
+                                          ? 'profile_car_${car.id}'
+                                          : null,
                                       height: screenSize.width * 0.43,
                                       imageUrl: imageUrl,
                                     ),
@@ -395,6 +469,15 @@ class _ProfileState extends State<Profile> {
                                             ),
                                           ],
                                         ),
+                                        if (_canFaFa)
+                                          GlowingButton(
+                                            text: 'ФА-ФА',
+                                            margin:
+                                                const EdgeInsets.only(top: 14),
+                                            colorGrowing:
+                                                AccentColorCache.accentColor,
+                                            onPressed: () => _openFaFa(index),
+                                          ),
                                       ],
                                     ),
                                   ],
@@ -412,11 +495,6 @@ class _ProfileState extends State<Profile> {
                     ),
                   ),
           ),
-          Expanded(
-            flex: 2,
-            child: Column(),
-          ),
-        ],
       ),
     );
   }

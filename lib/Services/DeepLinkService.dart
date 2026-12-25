@@ -66,12 +66,12 @@ class DeepLinkService {
     final context = navigatorKey.currentContext;
     if (context == null) return;
 
-    // Already logged in — the link is stale/irrelevant, don't touch the
-    // current session.
-    final isAuthorized = await UserStorage.checkAndUpdate();
-    if (isAuthorized) return;
-
     try {
+      // Already logged in — the link is stale/irrelevant, don't touch the
+      // current session.
+      final isAuthorized = await UserStorage.checkAndUpdate();
+      if (isAuthorized) return;
+
       final res = await API_LOGIN_TG_VERIFY(phone, code);
       if (res.statusCode == 200) {
         final jsonData = jsonDecode(res.body);

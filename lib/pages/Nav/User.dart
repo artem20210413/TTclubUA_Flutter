@@ -20,6 +20,7 @@ import '../../api/routs/Dto/Car/CarDto.dart';
 import '../../api/routs/Dto/User/UserUpdateDto.dart';
 import '../../api/routs/auth.dart';
 import '../../api/routs/car/car.dart';
+import '../../components/TTLoadError.dart';
 import '../../components/TTLoading.dart';
 import '../../components/TTNeumorphicBox.dart';
 import '../../components/buttons/CircleButton.dart';
@@ -50,6 +51,7 @@ class _UserState extends State<User> {
   final _formKey = GlobalKey<FormState>();
   final ImagePicker _picker = ImagePicker();
   bool _isLoading = true;
+  bool _hasError = false;
   bool _canOpenAdminPanel = false;
   Color accentColorButton = Colors.white;
   late List<String> _carImages;
@@ -74,10 +76,31 @@ class _UserState extends State<User> {
 
   @override
   Future<void> _load() async {
-    await UserStorage.checkAndUpdate();
-    final profileImage = await UserStorage.getProfileImagee();
-    final dynamic json = await UserStorage.getUserInfo();
+    if (_hasError) {
+      setState(() {
+        _hasError = false;
+        _isLoading = true;
+      });
+    }
+
+    try {
+      await UserStorage.checkAndUpdate();
+    } catch (e) {
+      // Немає мережі або збій сервера: показуємо збережені дані.
+      debugPrint('Session refresh failed: $e');
+    }
+    final json = await UserStorage.getUserInfo();
+    final profileImage = json?['profile_image'];
     final canOpenAdminPanel = await UserStorage.canOpenAdminPanel();
+    if (!mounted) return;
+
+    if (json == null) {
+      setState(() {
+        _hasError = true;
+        _isLoading = false;
+      });
+      return;
+    }
 
     setState(() {
       _dto = UserUpdateDto.fromJson(json);
@@ -260,6 +283,8 @@ class _UserState extends State<User> {
   }
 
   Widget build(BuildContext context) {
+    if (_hasError) return TTLoadError(onRetry: _load);
+
     final screenSize = MediaQuery.of(context).size;
 
     return _isLoading

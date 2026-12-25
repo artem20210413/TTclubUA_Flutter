@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 // import 'package:flutter/cupertino.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,6 +82,9 @@ class UserStorage {
     _userInfo = null;
   }
 
+  /// true — сесія жива, дані оновлено; false — входу немає або сервер його не
+  /// прийняв. Кидає виняток, якщо дізнатися не вдалося: немає мережі, збій
+  /// сервера (5xx) чи забагато запитів (429). Сесія тоді лишається.
   static Future<bool> checkAndUpdate() async {
     final token = await getToken();
     if (token == null) return false;
@@ -90,6 +94,9 @@ class UserStorage {
       await saveUserInfo(resBody['data']['user']);
       // print('token: ' + (token ?? ''));
       return true;
+    }
+    if (res.statusCode >= 500 || res.statusCode == 429) {
+      throw HttpException('session check: ${res.statusCode}');
     }
 
     return false;
