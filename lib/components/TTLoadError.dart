@@ -46,7 +46,7 @@ class TTLoadError extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              'Схоже, немає інтернету. Перевірте зв’язок і заводьте знову',
+              'Схоже, немає зв’язку. Перевірте інтернет і заводьте знову',
               textAlign: TextAlign.center,
               style: TTTextStyle.subtitle.copyWith(
                 fontSize: 16,
