@@ -10,6 +10,7 @@ import '../../../../Storage/Cache/AccentColorCache.dart';
 import '../../../../Storage/UserStorage.dart';
 import '../../../../api/routs/Dto/Quiz/CarQuizDto.dart';
 import '../../../../api/routs/car_quiz.dart';
+import '../../../../components/TTLoadError.dart';
 import '../../../../components/TTLoading.dart';
 import '../../../../components/TTRefreshIndicator.dart';
 import '../../../../components/card/UserAvatar.dart';
@@ -199,7 +200,7 @@ class _QuizPageState extends State<QuizPage> {
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 64),
                         child: Text(
-                          'Сьогодні загадки немає',
+                          'Сьогодні загадки немає. Зазирніть завтра',
                           textAlign: TextAlign.center,
                           style: TTTextStyle.title18,
                         ),
@@ -220,7 +221,7 @@ class _QuizPageState extends State<QuizPage> {
               ),
             )
           : _hasLoadError
-              ? QuizLoadError(onRetry: _load)
+              ? TTLoadError(onRetry: _load)
               : const TTLoading(),
     );
   }
@@ -254,27 +255,26 @@ class _QuizPageState extends State<QuizPage> {
           onPressed: () => _answer(_selectedId!),
         ),
       ],
-      if (result != null) ...[
-        if (result.owner case final owner?) ...[
-          const SizedBox(height: 14),
-          _buildOwner(owner, result),
-        ],
-        const SizedBox(height: 12),
-        Text(
-          [
-            'Вгадали ${result.correctCount} з ${result.answeredCount}',
-            if (quiz.closesAt case final closesAt?)
-              'Нова загадка о ${DateFormat('HH:mm').format(closesAt)}',
-          ].join(' · '),
-          textAlign: TextAlign.center,
-          style: TTTextStyle.subtitle,
-        ),
+      if (result?.owner case final owner?) ...[
+        const SizedBox(height: 14),
+        _buildOwner(owner, result!),
       ],
+      const SizedBox(height: 12),
+      Text(
+        [
+          if (result != null)
+            'Вгадали ${result.correctCount} з ${result.answeredCount}',
+          if (quiz.closesAt case final closesAt?)
+            'Нова загадка о ${DateFormat('HH:mm').format(closesAt)}',
+        ].join(' · '),
+        textAlign: TextAlign.center,
+        style: TTTextStyle.subtitle,
+      ),
     ];
   }
 
   /// Два рядки пояснення або підсумку.
-  double get _textHeight => MediaQuery.textScalerOf(context).scale(14) * 2.8;
+  double get _textHeight => MediaQuery.textScalerOf(context).scale(14) * 2.9;
 
   /// 4:3, але фото й усі варіанти мають вміститися без прокрутки.
   double _photoHeight(QuizDto quiz, BoxConstraints constraints) {
@@ -337,16 +337,18 @@ class _QuizPageState extends State<QuizPage> {
   }
 
   Widget _buildRules(QuizDto quiz) => Text(
-        'Одна спроба на день. Перший, хто вгадає, отримає '
-        '${quizPoints(quiz.pointsFirst)}, решта по ${quiz.pointsCorrect}',
+        'Одна спроба на день. Перша правильна відповідь – '
+        // Нерозривний пробіл: «3 бали» лишається в одному рядку.
+        '${quizPoints(quiz.pointsFirst).replaceAll(' ', '\u00A0')}, '
+        'решта по ${quiz.pointsCorrect}',
         textAlign: TextAlign.center,
         style: TTTextStyle.subtitle,
       );
 
   Widget _buildSummary(QuizResultDto result) {
     final text = !result.isCorrect
-        ? 'Не вгадав, але серія триває'
-        : '${result.isFirst ? 'Ти перший сьогодні!' : 'Вгадав!'} '
+        ? 'Не цього разу, але серія триває'
+        : '${result.isFirst ? 'Найшвидша відповідь!' : 'Правильно!'} '
             '+${quizPoints(result.points)}';
     return Semantics(
       liveRegion: true,

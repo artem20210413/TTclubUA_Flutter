@@ -201,6 +201,12 @@ class QuizStatsDto {
   final List<QuizRowDto> lastMonth;
   final List<QuizRowDto> bestStreaks;
   final List<QuizRowDto> mostFirst;
+  final int myPoints;
+
+  /// null — цього місяця ще не грав.
+  final int? myPlace;
+  final int myTotalPoints;
+  final int myFirstCount;
   final int myCorrect;
   final int myPercent;
   final int myStreak;
@@ -216,6 +222,10 @@ class QuizStatsDto {
     required this.lastMonth,
     required this.bestStreaks,
     required this.mostFirst,
+    required this.myPoints,
+    required this.myPlace,
+    required this.myTotalPoints,
+    required this.myFirstCount,
     required this.myCorrect,
     required this.myPercent,
     required this.myStreak,
@@ -235,6 +245,10 @@ class QuizStatsDto {
       lastMonth: QuizRowDto.listFromJson(json['last_month'], 'points'),
       bestStreaks: QuizRowDto.listFromJson(json['best_streaks'], 'streak'),
       mostFirst: QuizRowDto.listFromJson(json['most_first'], 'count'),
+      myPoints: _toInt(my['points']),
+      myPlace: _toIntOrNull(my['place']),
+      myTotalPoints: _toInt(my['total_points']),
+      myFirstCount: _toInt(my['first_count']),
       myCorrect: _toInt(my['correct']),
       myPercent: _toInt(my['percent']),
       myStreak: _toInt(my['streak']),

@@ -106,31 +106,3 @@ class QuizButton extends StatelessWidget {
     );
   }
 }
-
-/// Не завантажилось: пояснення і «Повторити».
-class QuizLoadError extends StatelessWidget {
-  final VoidCallback onRetry;
-
-  const QuizLoadError({super.key, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Не вдалося завантажити. Перевірте інтернет і спробуйте ще раз.',
-              textAlign: TextAlign.center,
-              style: TTTextStyle.subtitle,
-            ),
-            const SizedBox(height: 16),
-            QuizButton(text: 'Повторити', onPressed: onRetry),
-          ],
-        ),
-      ),
-    );
-  }
-}

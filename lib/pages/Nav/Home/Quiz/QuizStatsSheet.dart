@@ -8,6 +8,7 @@ import '../../../../Storage/Cache/AccentColorCache.dart';
 import '../../../../Storage/UserStorage.dart';
 import '../../../../api/routs/Dto/Quiz/CarQuizDto.dart';
 import '../../../../api/routs/car_quiz.dart';
+import '../../../../components/TTLoadError.dart';
 import '../../../../components/TTLoading.dart';
 import '../../../../components/card/UserAvatar.dart';
 import '../../../../config/default.dart';
@@ -87,7 +88,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
           child: stats != null
               ? _buildStats(stats)
               : _hasError
-                  ? QuizLoadError(onRetry: _load)
+                  ? TTLoadError(onRetry: _load)
                   : const TTLoading(),
         ),
       ],
@@ -96,9 +97,6 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
 
   Widget _buildStats(QuizStatsDto stats) {
     final month = _byTries ? stats.topTries : stats.topPoints;
-    // null — цього місяця ще не грав.
-    final mine =
-        stats.topPoints.where((row) => row.user.id == _myId).firstOrNull;
     return _TableScroll(
       rows: month,
       format: _byTries ? _tries : quizPoints,
@@ -120,15 +118,20 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _buildRecord('Найшвидший', stats.mostFirst, _times),
+                  child: _buildRecord('Найшвидші', stats.mostFirst, _times),
                 ),
               ],
             ),
           ],
           const _Section('Моя статистика'),
           QuizNumbers([
-            ('${mine?.value ?? 0}', 'Бали за місяць'),
-            ('${mine?.place ?? '–'}', 'Місце за місяць'),
+            ('${stats.myPoints}', 'Бали за місяць'),
+            ('${stats.myPlace ?? '–'}', 'Місце за місяць'),
+          ]),
+          const SizedBox(height: 10),
+          QuizNumbers([
+            ('${stats.myTotalPoints}', 'Бали за весь час'),
+            ('${stats.myFirstCount}', 'Перших відповідей'),
           ]),
           const SizedBox(height: 10),
           QuizNumbers([
@@ -214,7 +217,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
                     overflow: TextOverflow.ellipsis,
                     style: TTTextStyle.title18.copyWith(fontSize: 17),
                   ),
-                  const Text('Вгадав першим', style: TTTextStyle.subtitle),
+                  const Text('Перша правильна відповідь', style: TTTextStyle.subtitle),
                 ],
                 Text(total, style: TTTextStyle.subtitle),
               ],

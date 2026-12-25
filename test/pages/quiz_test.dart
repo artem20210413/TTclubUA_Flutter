@@ -225,7 +225,12 @@ void main() {
     await _open(tester);
 
     expect(find.text('Марія'), findsOneWidget);
-    expect(find.textContaining('отримає 3 бали, решта по 1'), findsOneWidget);
+    expect(
+        find.text('Одна спроба на день. Перша правильна відповідь – '
+            '3\u00A0бали, решта по 1'),
+        findsOneWidget);
+    expect(find.textContaining('Нова загадка о '), findsOneWidget);
+    expect(find.textContaining('Вгадали'), findsNothing);
     expect(find.textContaining('AA0001AA'), findsNothing);
     expect(find.text('–'), findsOneWidget); // місця ще немає
     expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
@@ -241,7 +246,7 @@ void main() {
     final sent = _sent('POST', '/car-quiz/41/answer');
     expect(sent, hasLength(1));
     expect(jsonDecode(sent.single.body), {'user_id': 90});
-    expect(find.text('Не вгадав, але серія триває'), findsOneWidget);
+    expect(find.text('Не цього разу, але серія триває'), findsOneWidget);
     expect(find.byIcon(Icons.close), findsOneWidget);
     expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.text('TTS MK2 · AA0001AA'), findsOneWidget);
@@ -255,7 +260,7 @@ void main() {
   testWidgets('перший за день', (tester) async {
     _server = (_) async => _json(_quiz(result: _result(12, isFirst: true)));
     await _open(tester);
-    expect(find.text('Ти перший сьогодні! +3 бали'), findsOneWidget);
+    expect(find.text('Найшвидша відповідь! +3 бали'), findsOneWidget);
     expect(find.byIcon(Icons.close), findsNothing);
   });
 
@@ -283,7 +288,7 @@ void main() {
     expect(
         _sent('POST', '/answer').map((r) => jsonDecode(r.body)['user_id']),
         [12, 12]);
-    expect(find.text('Вгадав! +1 бал'), findsOneWidget);
+    expect(find.text('Правильно! +1 бал'), findsOneWidget);
     expect(find.text('Надіслати ще раз'), findsNothing);
   });
 
@@ -336,11 +341,11 @@ void main() {
     expect(find.text('Завантажити ще раз'), findsOneWidget);
   });
 
-  testWidgets('сторінка не завантажилась — «Повторити»', (tester) async {
+  testWidgets('сторінка не завантажилась — «Завести знову»', (tester) async {
     _server = (_) async => http.Response('', 500);
     await _open(tester);
     _server = _ok;
-    await tester.tap(find.text('Повторити'));
+    await tester.tap(find.text('Завести знову'));
     await _settle(tester);
     expect(find.text('Марія'), findsOneWidget);
   });
@@ -355,7 +360,7 @@ void main() {
             },
           });
     await _open(tester);
-    expect(find.text('Сьогодні загадки немає'), findsOneWidget);
+    expect(find.text('Сьогодні загадки немає. Зазирніть завтра'), findsOneWidget);
     await tester.tap(find.text('Статистика'));
     await _settle(tester);
     expect(find.text('Моя статистика'), findsOneWidget);
@@ -378,9 +383,9 @@ void main() {
 
       await openStats(tester);
       expect(_sent('GET', '/stats'), hasLength(1));
-      expect(find.text('Повторити'), findsOneWidget);
+      expect(find.text('Завести знову'), findsOneWidget);
 
-      Navigator.of(tester.element(find.text('Повторити'))).pop();
+      Navigator.of(tester.element(find.text('Завести знову'))).pop();
       await _settle(tester);
       await tester.tap(find.text('Марія'));
       await _settle(tester);
@@ -402,7 +407,7 @@ void main() {
       expect(find.text('70 балів'), findsOneWidget);
 
       // Свій рядок на екрані: закріплений зник, виділений лишився.
-      await tester.drag(scroll, const Offset(0, -1300));
+      await tester.drag(scroll, const Offset(0, -1375));
       await _settle(tester);
       expect(pinned, findsNothing);
       expect(find.text('Учасник 30').hitTestable(), findsOneWidget);
@@ -425,6 +430,12 @@ void main() {
                 'top_tries': [
                   {'place': 1, 'user': _user(_myId, 'Я'), 'tries': 1},
                 ],
+                'my': {
+                  'points': 3,
+                  'place': 2,
+                  'total_points': 52,
+                  'first_count': 4,
+                },
               },
             })
           : _ok(request);
@@ -439,6 +450,8 @@ void main() {
           .data!;
       expect(numberOver('Бали за місяць'), '3');
       expect(numberOver('Місце за місяць'), '2');
+      expect(numberOver('Бали за весь час'), '52');
+      expect(numberOver('Перших відповідей'), '4');
       expect(find.text('3 бали'), findsOneWidget);
 
       await tester.tap(find.text('Найактивніші'));
