@@ -6,6 +6,10 @@
     <true/>
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>uk</string>
+    </array>
     <key>CFBundleDisplayName</key>
     <string>TT Club Ua</string>
     <key>CFBundleExecutable</key>
