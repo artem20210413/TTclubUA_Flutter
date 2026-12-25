@@ -46,7 +46,14 @@ class _LoginState extends State<Login> {
   }
 
   Future<void> _checkTokenAndProceed() async {
-    bool isValidToken = await UserStorage.checkAndUpdate();
+    bool isValidToken = false;
+    try {
+      isValidToken = await UserStorage.checkAndUpdate();
+    } catch (e) {
+      // Немає мережі або збій сервера: показуємо форму, а не вічний лоадер.
+      debugPrint('Session check failed: $e');
+    }
+    if (!mounted) return;
 
     setState(() {
       _isLoading = false;

@@ -10,7 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tt_club_ua/Storage/UserStorage.dart';
 import 'package:tt_club_ua/components/TTLoadError.dart';
 import 'package:tt_club_ua/components/TTLoading.dart';
+import 'package:tt_club_ua/pages/Login.dart';
 import 'package:tt_club_ua/pages/Nav/Mention/Profile.dart';
+import 'package:tt_club_ua/pages/Nav/User.dart';
 import 'package:tt_club_ua/pages/Onboarding.dart';
 
 typedef _Answer = Future<http.Response> Function();
@@ -59,6 +61,14 @@ Future<void> _openProfile(WidgetTester tester, {int id = 9}) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(home: Profile(id: id)));
+  await _settle(tester);
+}
+
+Future<void> _openTab(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(const MaterialApp(home: Scaffold(body: User())));
   await _settle(tester);
 }
 
@@ -143,23 +153,82 @@ void main() {
     });
   });
 
-  testWidgets('старт без мережі: помилка, «Завести знову» веде в застосунок',
+  for (final (name, answer) in [
+    ('без мережі', _offline),
+    ('зі збоєм сервера', _broken),
+  ]) {
+    testWidgets('старт $name: помилка, «Завести знову» веде в застосунок',
+        (tester) async {
+      await _run(() async {
+        _session = answer;
+        await tester.pumpWidget(MaterialApp(
+          home: const Onboarding(),
+          routes: {'/nav': (_) => const Text('NAV')},
+        ));
+        await _settle(tester);
+        expect(_error, findsOneWidget);
+        expect(await UserStorage.getToken(), 't');
+
+        _session = _meOk;
+        await tester.tap(find.text('Завести знову'));
+        await _settle(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('NAV'), findsOneWidget);
+      });
+    });
+  }
+
+  testWidgets('старт: сервер не прийняв вхід — вітальні слайди',
+      (tester) async {
+    await _run(() async {
+      _session = () async => http.Response('', 403);
+      await tester.pumpWidget(const MaterialApp(home: Onboarding()));
+      await _settle(tester);
+      expect(_error, findsNothing);
+      expect(find.byType(PageView), findsOneWidget);
+      // Логотип на екрані мережевий, у тестах він не вантажиться.
+      expect(tester.takeException(), isA<NetworkImageLoadException>());
+    });
+  });
+
+  testWidgets('екран входу без мережі показує форму', (tester) async {
+    await _run(() async {
+      _session = _offline;
+      await tester.pumpWidget(const MaterialApp(home: Login()));
+      await _settle(tester);
+      expect(find.text('Вхід через Telegram'), findsOneWidget);
+      // Логотип на екрані мережевий, у тестах він не вантажиться.
+      expect(tester.takeException(), isA<NetworkImageLoadException>());
+      expect(await UserStorage.getToken(), 't');
+    });
+  });
+
+  testWidgets('вкладка «Профіль» без мережі — зі збережених даних',
       (tester) async {
     await _run(() async {
       _session = _offline;
-      await tester.pumpWidget(MaterialApp(
-        home: const Onboarding(),
-        routes: {'/nav': (_) => const Text('NAV')},
-      ));
-      await _settle(tester);
+      await _openTab(tester);
+      expect(find.text('Я'), findsWidgets);
+      expect(find.byType(TTLoading), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  testWidgets('вкладка «Профіль» без збережених даних: «Завести знову»',
+      (tester) async {
+    await _run(() async {
+      await UserStorage.clearLocalSession();
+      await UserStorage.saveToken('t');
+      _session = _offline;
+      await _openTab(tester);
       expect(_error, findsOneWidget);
-      expect(await UserStorage.getToken(), 't');
 
       _session = _meOk;
       await tester.tap(find.text('Завести знову'));
       await _settle(tester);
+      expect(_error, findsNothing);
+      expect(find.text('Я'), findsWidgets);
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('NAV'), findsOneWidget);
     });
   });
 }
