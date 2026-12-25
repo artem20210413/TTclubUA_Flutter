@@ -119,7 +119,7 @@ class _HomeState extends State<Home> {
                 const SizedBox(width: 2),
                 Expanded(
                   child: Text(
-                    userName == null ? 'Привіт!' : 'Привіт, $userName!',
+                    _greeting,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TTTextStyle.title,
@@ -371,6 +371,12 @@ class _HomeState extends State<Home> {
       default:
         return null;
     }
+  }
+
+  /// Лише перше слово імені: разом із прізвищем рядок обрізався.
+  String get _greeting {
+    final firstName = (userName ?? '').trim().split(RegExp(r'\s+')).first;
+    return firstName.isEmpty ? 'Привіт!' : 'Привіт, $firstName!';
   }
 
   Future<void> _loadUser() async {
