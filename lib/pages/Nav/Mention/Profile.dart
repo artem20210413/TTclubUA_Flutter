@@ -13,6 +13,7 @@ import '../../../api/routs/Dto/User/UserUpdateDto.dart';
 import '../../../api/routs/User.dart';
 import '../../../components/buttons/GlassFabFloatingButton.dart';
 import '../Admin/User/UpdateUserScreen.dart';
+import '../../../components/TTLoadError.dart';
 import '../../../components/TTLoading.dart';
 import '../../../components/TTNeumorphicBox.dart';
 import '../../../components/card/CarImageBlock.dart';
@@ -20,6 +21,7 @@ import '../../../components/inputs/CustomInputField.dart';
 import '../../../components/layout/TTScaffold.dart';
 import '../../../components/viewers/InstagramLink.dart';
 import '../../../config/LoadingTypeConfig.dart';
+import '../../../utils/RetrySnackBar.dart';
 
 class Profile extends StatefulWidget {
   final int? id;
@@ -34,6 +36,7 @@ class _ProfileState extends State<Profile> {
   late UserUpdateDto _dto;
 
   bool _isLoading = true;
+  bool _hasError = false;
   bool _isAdmin = false;
 
   /// JSON of another user's profile (null when viewing your own) — passed to
@@ -50,34 +53,70 @@ class _ProfileState extends State<Profile> {
     _load();
   }
 
-  @override
   Future<void> _load() async {
-    await UserStorage.checkAndUpdate();
-
-    String? localProfileImage = await UserStorage.getProfileImagee();
-    dynamic json = await UserStorage.getUserInfo();
-
-    if (widget.id != null && widget.id != json['id']) {
-      final token = await UserStorage.getToken();
-      final resUs = await USER_FIND(token, widget.id ?? 1);
-      json = await jsonDecode(resUs.body)['data'];
-      localProfileImage = await (json['profile_image'] ?? null);
-      _otherUserJson = json;
+    if (_hasError) {
+      setState(() {
+        _hasError = false;
+        _isLoading = true;
+      });
     }
-    final isAdmin = await UserStorage.isAdmin();
-    if (!mounted) return;
-    setState(() {
-      _isAdmin = isAdmin;
-      _dto = UserUpdateDto.fromJson(json);
-      userProfileImage = localProfileImage ?? userProfileImage;
-      _isLoading = false;
-      print(_dto.isBirthdayToday);
-    });
+
+    try {
+      // Паралельно з профілем, щоб не чекати два таймаути поспіль.
+      final session = _refreshSession();
+
+      Map<String, dynamic>? json = await UserStorage.getUserInfo();
+      final isOther = widget.id != null && widget.id != json?['id'];
+      if (isOther) {
+        final token = await UserStorage.getToken();
+        final res = await USER_FIND(token, widget.id!);
+        if (res.statusCode != 200) {
+          throw Exception('USER_FIND ${res.statusCode}');
+        }
+        json = jsonDecode(res.body)['data'];
+      }
+      await session;
+      if (!isOther) json = await UserStorage.getUserInfo();
+
+      final dto = UserUpdateDto.fromJson(json!);
+      final isAdmin = await UserStorage.isAdmin();
+      if (!mounted) return;
+      setState(() {
+        _isAdmin = isAdmin;
+        _dto = dto;
+        _otherUserJson = isOther ? json : null;
+        userProfileImage = json!['profile_image'] ?? USER_PROFILE_IMAGE_DEFAULT;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Profile load failed: $e');
+      if (!mounted) return;
+      if (_isLoading) {
+        setState(() {
+          _hasError = true;
+          _isLoading = false;
+        });
+      } else {
+        // Не оновилось після редагування: лишаємо вже показаний профіль.
+        showRetrySnackBar(context, 'Не вдалося оновити профіль',
+            onRetry: _load);
+      }
+      return;
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future.delayed(const Duration(seconds: 1));
       if (mounted) _runCarsHintScroll();
     });
+  }
+
+  /// Оновлює власні дані й ролі. Без них профіль усе одно можна показати.
+  Future<void> _refreshSession() async {
+    try {
+      await UserStorage.checkAndUpdate();
+    } catch (e) {
+      debugPrint('Session refresh failed: $e');
+    }
   }
 
   @override
@@ -139,7 +178,9 @@ class _ProfileState extends State<Profile> {
             padding: EdgeInsets.only(top: 0, bottom: 4, left: 0, right: 8),
             child: _isLoading
                 ? const TTLoading()
-                : Padding(
+                : _hasError
+                    ? TTLoadError(onRetry: _load)
+                    : Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
                       children: [

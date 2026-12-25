@@ -41,9 +41,10 @@ Future<http.Response> SEARCH_USER(String? token, String search,
 }
 
 Future<http.Response> USER_FIND(String? token, int userId) async {
-  final response = await api.get(
-      Uri.parse(URL_USER_FIND.replaceAll('{id}', userId.toString())),
-      headers: HEADERS(token));
+  final response = await api
+      .get(Uri.parse(URL_USER_FIND.replaceAll('{id}', userId.toString())),
+          headers: HEADERS(token))
+      .timeout(const Duration(seconds: 15));
 
   return response;
 }

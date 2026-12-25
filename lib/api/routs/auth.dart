@@ -80,7 +80,9 @@ Future<void> API_LOGOUT(String? token) async {
 
 Future API_AUTH_CHECK(String? token) async {
   // print(URL_USER);
-  final response = await api.get(Uri.parse(URL_USER), headers: HEADERS(token));
+  final response = await api
+      .get(Uri.parse(URL_USER), headers: HEADERS(token))
+      .timeout(const Duration(seconds: 15));
   // return response.statusCode == 200;
   return response;
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:tt_club_ua/Storage/UserStorage.dart';
 import 'package:tt_club_ua/config/default.dart';
 
+import '../components/TTLoadError.dart';
 import '../components/TTLoading.dart';
 
 class Onboarding extends StatefulWidget {
@@ -14,6 +15,7 @@ class Onboarding extends StatefulWidget {
 
 class _OnboardingState extends State<Onboarding> {
   bool _isLoading = true;
+  bool _hasError = false;
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
@@ -56,7 +58,17 @@ class _OnboardingState extends State<Onboarding> {
   }
 
   Future<void> _checkTokenAndProceed() async {
-    bool isValidToken = await UserStorage.checkAndUpdate();
+    if (_hasError) setState(() => _hasError = false);
+
+    final bool isValidToken;
+    try {
+      isValidToken = await UserStorage.checkAndUpdate();
+    } catch (e) {
+      // Немає мережі або сервер не відповів: сесія лишається, даємо повторити.
+      debugPrint('Session check failed: $e');
+      if (mounted) setState(() => _hasError = true);
+      return;
+    }
     if (!mounted) return; // a 401 has already moved us to /login
 
     if (!isValidToken) {
@@ -70,6 +82,13 @@ class _OnboardingState extends State<Onboarding> {
 
   @override
   Widget build(BuildContext context) {
+    if (_hasError) {
+      return Scaffold(
+        backgroundColor: TTColors.background_second,
+        body: SafeArea(child: TTLoadError(onRetry: _checkTokenAndProceed)),
+      );
+    }
+
     return Center(
       child: _isLoading
           ? const TTLoading()
