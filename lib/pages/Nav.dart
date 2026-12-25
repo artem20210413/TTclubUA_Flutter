@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:tt_club_ua/Storage/UserStorage.dart';
 import 'package:tt_club_ua/components/generalModule.dart';
@@ -38,6 +39,13 @@ class NavState extends State<Nav> {
     (icon: 'assets/svg/info.svg', label: 'Інформація'),
     (icon: 'assets/svg/user.svg', label: 'Профіль'),
   ];
+
+  /// Світлі годинник і значки: на вкладках немає AppBar, який задав би їх сам.
+  static const _statusBarStyle = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light, // Android
+    statusBarBrightness: Brightness.dark, // iOS
+  );
 
   int _currentIndex = 0;
   bool _isAdmin = false; // Значение по умолчанию
@@ -84,7 +92,9 @@ class NavState extends State<Nav> {
 
     return _isLoading
         ? Scaffold(body: CenterLoadingModule)
-        : GestureDetector(
+        : AnnotatedRegion<SystemUiOverlayStyle>(
+            value: _statusBarStyle,
+            child: GestureDetector(
             onTap: () => FocusScope.of(context).unfocus(),
             behavior: HitTestBehavior.translucent,
             child: MediaQuery.removePadding(
@@ -147,6 +157,7 @@ class NavState extends State<Nav> {
                   ),
                 ),
               ),
+            ),
             ),
           );
   }
