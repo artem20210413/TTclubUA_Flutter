@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -8,10 +9,12 @@ import 'package:tt_club_ua/components/viewers/TelegramLink.dart';
 import 'package:tt_club_ua/config/default.dart';
 
 import '../../../Storage/Cache/AccentColorCache.dart';
+import '../../../Storage/Search/CarSearchDto.dart';
 import '../../../Storage/Search/UserSearchDto.dart';
 import '../../../api/routs/Dto/User/UserUpdateDto.dart';
 import '../../../api/routs/User.dart';
 import '../../../components/buttons/GlassFabFloatingButton.dart';
+import '../../../components/buttons/GlowingButton.dart';
 import '../Admin/User/UpdateUserScreen.dart';
 import '../../../components/TTLoadError.dart';
 import '../../../components/TTLoading.dart';
@@ -22,6 +25,7 @@ import '../../../components/layout/TTScaffold.dart';
 import '../../../components/viewers/InstagramLink.dart';
 import '../../../config/LoadingTypeConfig.dart';
 import '../../../utils/RetrySnackBar.dart';
+import 'SendMention.dart';
 
 class Profile extends StatefulWidget {
   final int? id;
@@ -150,6 +154,20 @@ class _ProfileState extends State<Profile> {
     });
   }
 
+  /// Як у гаражі: не собі й не тому, хто вийшов з клубу.
+  bool get _canFaFa => _otherUserJson != null && _dto.active;
+
+  void _openFaFa(int carIndex) {
+    final dto = CarSearchDto.fromJson({
+      ..._otherUserJson!['cars'][carIndex],
+      'user': _otherUserJson,
+    });
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SendMentionScreen(dto: dto)),
+    );
+  }
+
   Widget build(BuildContext context) {
     if (_hasError) return TTScaffold(body: TTLoadError(onRetry: _load));
 
@@ -173,9 +191,11 @@ class _ProfileState extends State<Profile> {
               },
             )
           : null,
-      body: Column(
-        children: [
-          TTNeumorphicBox(
+      body: SingleChildScrollView(
+        // Знизу місце під кнопку редагування, щоб не закривала «Фа-Фа».
+        padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom + (_isAdmin ? 80 : 0)),
+        child: TTNeumorphicBox(
             margin: EdgeInsets.only(top: 16, bottom: 16, left: 20, right: 12),
             padding: EdgeInsets.only(top: 0, bottom: 4, left: 0, right: 8),
             child: _isLoading
@@ -332,8 +352,11 @@ class _ProfileState extends State<Profile> {
                         if (_dto.cars.isEmpty) const SizedBox.shrink(),
 
                         SizedBox(
-                          height: screenSize.width *
-                              0.72, // высота блока с машинами
+                          // высота блока с машинами: на вузьких екранах не
+                          // менше, ніж фото з підписами
+                          height: max(screenSize.width * 0.72,
+                                  screenSize.width * 0.43 + 122) +
+                              (_canFaFa ? 72 : 0),
                           child: ListView.separated(
                             controller: _carsScrollController,
                             scrollDirection: Axis.horizontal,
@@ -359,6 +382,11 @@ class _ProfileState extends State<Profile> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     CarImageBlock(
+                                      // Заглушка однакова в кількох авто, а
+                                      // теги Hero мають бути різні.
+                                      uniqueKey: imageUrl == CAR_IMAGE_DEFAULT
+                                          ? 'profile_car_${car.id}'
+                                          : null,
                                       height: screenSize.width * 0.43,
                                       imageUrl: imageUrl,
                                     ),
@@ -436,6 +464,15 @@ class _ProfileState extends State<Profile> {
                                             ),
                                           ],
                                         ),
+                                        if (_canFaFa)
+                                          GlowingButton(
+                                            text: 'ФА-ФА',
+                                            margin:
+                                                const EdgeInsets.only(top: 14),
+                                            colorGrowing:
+                                                AccentColorCache.accentColor,
+                                            onPressed: () => _openFaFa(index),
+                                          ),
                                       ],
                                     ),
                                   ],
@@ -453,11 +490,6 @@ class _ProfileState extends State<Profile> {
                     ),
                   ),
           ),
-          Expanded(
-            flex: 2,
-            child: Column(),
-          ),
-        ],
       ),
     );
   }
