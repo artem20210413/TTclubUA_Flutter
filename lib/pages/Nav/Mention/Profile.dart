@@ -194,7 +194,8 @@ class _ProfileState extends State<Profile> {
       body: SingleChildScrollView(
         // Знизу місце під кнопку редагування, щоб не закривала «Фа-Фа».
         padding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(context).bottom + (_isAdmin ? 80 : 0)),
+            bottom: MediaQuery.paddingOf(context).bottom +
+                (_isAdmin && _otherUserJson != null ? 80 : 0)),
         child: TTNeumorphicBox(
             margin: EdgeInsets.only(top: 16, bottom: 16, left: 20, right: 12),
             padding: EdgeInsets.only(top: 0, bottom: 4, left: 0, right: 8),
@@ -355,7 +356,10 @@ class _ProfileState extends State<Profile> {
                           // высота блока с машинами: на вузьких екранах не
                           // менше, ніж фото з підписами
                           height: max(screenSize.width * 0.72,
-                                  screenSize.width * 0.43 + 122) +
+                                  screenSize.width * 0.43 +
+                                      42 +
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(80)) +
                               (_canFaFa ? 72 : 0),
                           child: ListView.separated(
                             controller: _carsScrollController,

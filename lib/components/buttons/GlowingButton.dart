@@ -59,6 +59,8 @@ class _GlowingButtonState extends State<GlowingButton> {
           widget.isLoading ? null : (_) => setState(() => _isPressed = true),
       onTapUp:
           widget.isLoading ? null : (_) => setState(() => _isPressed = false),
+      // Палець пішов гортати список: інакше кнопка лишалась би натиснутою.
+      onTapCancel: () => setState(() => _isPressed = false),
       child: AnimatedContainer(
         margin: widget.margin,
         duration: Duration(milliseconds: 100),

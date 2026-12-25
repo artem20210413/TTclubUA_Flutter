@@ -61,21 +61,21 @@ void main() {
       await t.pumpWidget(MaterialApp(home: Profile(id: id)));
       await _settle(t);
       await body();
-    }, () => MockClient((request) async {
-          if (request.method == 'POST') {
-            sent.add(request);
-            return http.Response('{}', 200);
-          }
-          return http.Response(
-            jsonEncode({
-              'data': request.url.path.endsWith('/9')
-                  ? other
-                  : {'user': me},
-            }),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }));
+    },
+        () => MockClient((request) async {
+              if (request.method == 'POST') {
+                sent.add(request);
+                return http.Response('{}', 200);
+              }
+              return http.Response(
+                jsonEncode({
+                  'data':
+                      request.url.path.endsWith('/9') ? other : {'user': me},
+                }),
+                200,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+              );
+            }));
   }
 
   testWidgets('кнопка другого авто: екран із ним, після відправлення профіль',
@@ -121,8 +121,31 @@ void main() {
     });
   });
 
+  testWidgets('гортання авто з кнопки не лишає її натиснутою', (t) async {
+    await run(t, id: 9, body: () async {
+      final gesture = await t.startGesture(t.getCenter(_button.first));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.widget<Text>(_button.first).style!.color, Colors.black);
+      await gesture.moveBy(const Offset(-40, 0));
+      await gesture.moveBy(const Offset(-20, 0));
+      await gesture.up();
+      await _settle(t);
+      expect(find.byType(SendMentionScreen), findsNothing);
+      expect(t.widget<Text>(_button.first).style!.color, isNot(Colors.black));
+    });
+  });
+
+  testWidgets('картка авто вміщується зі шрифтом 150%', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await run(t, id: 9, body: () async {
+      expect(_button, findsWidgets);
+    });
+  });
+
   for (final size in [const Size(320, 568), const Size(360, 640)]) {
-    testWidgets('адмін на ${size.width.toInt()}: кнопку видно і можна натиснути',
+    testWidgets(
+        'адмін на ${size.width.toInt()}: кнопку видно і можна натиснути',
         (t) async {
       await run(t, id: 9, roles: ['admin'], size: size, body: () async {
         expect(find.byType(GlassFabFloatingButton), findsOneWidget);
