@@ -34,6 +34,9 @@ Map<String, String> HEADERS([String? token = null]) {
 const URL_SYSTEM_USER_STATS = '${_HOST}/api/system/user-stats';
 const URL_HOME_BANNERS = '${_HOST}/api/home-banners';
 const URL_HOME_BIRTHDAYS = '${_HOST}/api/home/birthdays';
+const URL_CAR_QUIZ = '${_HOST}/api/car-quiz';
+const URL_CAR_QUIZ_ANSWER = '${_HOST}/api/car-quiz/{id}/answer';
+const URL_CAR_QUIZ_STATS = '${_HOST}/api/car-quiz/stats';
 const URL_APP_CONFIG = '${_HOST}/api/app-config/{platform}';
 
 const URL_FCM_TOKEN = '${_HOST}/api/fcm/token';

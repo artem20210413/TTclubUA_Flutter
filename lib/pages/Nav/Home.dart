@@ -23,6 +23,7 @@ import 'Home/BuyingCars/BuyingCarsList.dart';
 import 'Home/Draw/DrawsPage.dart';
 import 'Home/Partners/PartnersPage.dart';
 import 'Home/AnnualFeePage.dart';
+import 'Home/Quiz/QuizPage.dart';
 import 'Home/home_blocks_order.dart';
 import 'Map/CityUsersMapScreen.dart';
 
@@ -39,6 +40,7 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   /// Порядок блоків, коли сервер його не дав. Верхній рядок сюди не входить.
   static const _defaultOrder = [
+    'quiz',
     'birthdays',
     'merch',
     'partners',
@@ -272,6 +274,20 @@ class _HomeState extends State<Home> {
       //     total: birthdays.total,
       //     enabled: _isEnabled('birthdays'),
       //   );
+      case 'quiz':
+        // Без ключа від сервера гри немає: старий бекенд її не знає.
+        if (_bannerStatuses?.containsKey('quiz') != true) return null;
+        return PromoCard(
+          imagePath: 'assets/ui/banners/quiz.webp',
+          title: 'Чия це TT?',
+          enabled: _isEnabled('quiz'),
+          onButtonTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const QuizPage()),
+            );
+          },
+        );
       case 'merch':
         return PromoCard(
           imagePath: 'assets/ui/banners/merch.webp',
