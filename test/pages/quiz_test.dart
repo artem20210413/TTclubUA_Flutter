@@ -399,6 +399,8 @@ void main() {
       expect(pinned, findsOneWidget);
       expect(find.text('Учасник 30'), findsOneWidget);
 
+      expect(find.text('70 балів'), findsOneWidget);
+
       // Свій рядок на екрані: закріплений зник, виділений лишився.
       await tester.drag(scroll, const Offset(0, -1300));
       await _settle(tester);
@@ -410,6 +412,39 @@ void main() {
       await _settle(tester);
       expect(find.text('Учасник 40'), findsOneWidget);
       expect(find.text('Минулий місяць'), findsOneWidget);
+    });
+
+    testWidgets('свої бали й місце, у таблиці — бали або спроби',
+        (tester) async {
+      _server = (request) async => request.url.path.endsWith('/stats')
+          ? _json({
+              'data': {
+                'top_points': [
+                  {'place': 2, 'user': _user(_myId, 'Я'), 'points': 3},
+                ],
+                'top_tries': [
+                  {'place': 1, 'user': _user(_myId, 'Я'), 'tries': 1},
+                ],
+              },
+            })
+          : _ok(request);
+      await _open(tester);
+      await openStats(tester);
+      String numberOver(String label) => tester
+          .widgetList<Text>(find.descendant(
+              of: find.ancestor(
+                  of: find.text(label), matching: find.byType(MergeSemantics)),
+              matching: find.byType(Text)))
+          .first
+          .data!;
+      expect(numberOver('Бали за місяць'), '3');
+      expect(numberOver('Місце за місяць'), '2');
+      expect(find.text('3 бали'), findsOneWidget);
+
+      await tester.tap(find.text('Найактивніші'));
+      await _settle(tester);
+      expect(find.text('1 спроба'), findsOneWidget);
+      expect(numberOver('Бали за місяць'), '3');
     });
 
     testWidgets('рекорд відкриває повну таблицю', (tester) async {

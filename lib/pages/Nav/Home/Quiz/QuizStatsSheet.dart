@@ -14,6 +14,10 @@ import '../../../../config/default.dart';
 import '../../Mention/Profile.dart';
 import 'quiz_widgets.dart';
 
+String _tries(int n) => quizCount(n, 'спроба', 'спроби', 'спроб');
+String _days(int n) => quizCount(n, 'день', 'дні', 'днів');
+String _times(int n) => quizCount(n, 'раз', 'рази', 'разів');
+
 /// Статистика гри. Дані вантажаться лише коли панель відкрили.
 Future<void> showQuizStatsSheet(BuildContext context) =>
     _showSheet(context, const QuizStatsSheet());
@@ -92,8 +96,12 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
 
   Widget _buildStats(QuizStatsDto stats) {
     final month = _byTries ? stats.topTries : stats.topPoints;
+    // null — цього місяця ще не грав.
+    final mine =
+        stats.topPoints.where((row) => row.user.id == _myId).firstOrNull;
     return _TableScroll(
       rows: month,
+      format: _byTries ? _tries : quizPoints,
       myId: _myId,
       heroPrefix: 'quiz-month',
       header: Column(
@@ -107,18 +115,22 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: _buildRecord('Найдовша серія', stats.bestStreaks,
-                      (n) => quizCount(n, 'день', 'дні', 'днів')),
+                  child:
+                      _buildRecord('Найдовша серія', stats.bestStreaks, _days),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _buildRecord('Найшвидший', stats.mostFirst,
-                      (n) => quizCount(n, 'раз', 'рази', 'разів')),
+                  child: _buildRecord('Найшвидший', stats.mostFirst, _times),
                 ),
               ],
             ),
           ],
           const _Section('Моя статистика'),
+          QuizNumbers([
+            ('${mine?.value ?? 0}', 'Бали за місяць'),
+            ('${mine?.place ?? '–'}', 'Місце за місяць'),
+          ]),
+          const SizedBox(height: 10),
           QuizNumbers([
             ('${stats.myCorrect}', 'Вгадано'),
             ('${stats.myPercent}%', 'Правильних'),
@@ -148,6 +160,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
                 for (final row in stats.lastMonth.where((r) => r.place! <= 3))
                   _TableRow(
                     row: row,
+                    format: quizPoints,
                     isMine: row.user.id == _myId,
                     heroPrefix: 'quiz-last',
                   ),
@@ -155,7 +168,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
                 QuizButton(
                   text: 'Уся таблиця',
                   onPressed: () =>
-                      _openTable('Минулий місяць', stats.lastMonth),
+                      _openTable('Минулий місяць', stats.lastMonth, quizPoints),
                 ),
               ],
             ),
@@ -232,7 +245,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
     final leader = rows.firstOrNull;
     final sharing = rows.where((row) => row.place == 1).length - 1;
     return QuizCard(
-      onTap: leader == null ? null : () => _openTable(title, rows),
+      onTap: leader == null ? null : () => _openTable(title, rows, format),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -315,7 +328,11 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
     );
   }
 
-  void _openTable(String title, List<QuizRowDto> rows) {
+  void _openTable(
+    String title,
+    List<QuizRowDto> rows, [
+    String Function(int)? format,
+  ]) {
     _showSheet(
       context,
       Column(
@@ -324,6 +341,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
           Expanded(
             child: _TableScroll(
               rows: rows,
+              format: format,
               myId: _myId,
               heroPrefix: 'quiz-table',
             ),
@@ -338,6 +356,9 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
 /// таблиця на екрані, а його самого не видно.
 class _TableScroll extends StatefulWidget {
   final List<QuizRowDto> rows;
+
+  /// Число з одиницею: «3 бали», «1 спроба». null — рядки без чисел.
+  final String Function(int)? format;
   final int? myId;
   final String heroPrefix;
   final Widget? header;
@@ -345,6 +366,7 @@ class _TableScroll extends StatefulWidget {
 
   const _TableScroll({
     required this.rows,
+    required this.format,
     required this.myId,
     required this.heroPrefix,
     this.header,
@@ -381,10 +403,9 @@ class _TableScrollState extends State<_TableScroll> {
     if (header == null) return;
 
     final rowHeight = _TableRow.heightOf(context);
-    final tableTop = RenderAbstractViewport.of(header)
-            .getOffsetToReveal(header, 0)
-            .offset +
-        header.size.height;
+    final tableTop =
+        RenderAbstractViewport.of(header).getOffsetToReveal(header, 0).offset +
+            header.size.height;
     final mineTop = tableTop + _myIndex * rowHeight;
     final top = _controller.offset;
     final bottom = top + _controller.position.viewportDimension;
@@ -423,6 +444,7 @@ class _TableScrollState extends State<_TableScroll> {
                 itemCount: widget.rows.length,
                 itemBuilder: (_, index) => _TableRow(
                   row: widget.rows[index],
+                  format: widget.format,
                   isMine: index == _myIndex,
                   heroPrefix: widget.heroPrefix,
                 ),
@@ -430,8 +452,8 @@ class _TableScrollState extends State<_TableScroll> {
             ),
             SliverPadding(
               // Місце під закріплений рядок, щоб він не ховав кінець списку.
-              padding: EdgeInsets.fromLTRB(16, 0, 16,
-                  bottomInset + 24 + _TableRow.heightOf(context)),
+              padding: EdgeInsets.fromLTRB(
+                  16, 0, 16, bottomInset + 24 + _TableRow.heightOf(context)),
               sliver: SliverToBoxAdapter(child: widget.footer),
             ),
           ],
@@ -447,6 +469,7 @@ class _TableScrollState extends State<_TableScroll> {
               child: _TableRow(
                 key: const ValueKey('quiz-my-pinned-row'),
                 row: widget.rows[_myIndex],
+                format: widget.format,
                 isMine: true,
                 heroPrefix: '${widget.heroPrefix}-pinned',
               ),
@@ -459,12 +482,14 @@ class _TableScrollState extends State<_TableScroll> {
 
 class _TableRow extends StatelessWidget {
   final QuizRowDto row;
+  final String Function(int)? format;
   final bool isMine;
   final String heroPrefix;
 
   const _TableRow({
     super.key,
     required this.row,
+    required this.format,
     required this.isMine,
     required this.heroPrefix,
   });
@@ -514,7 +539,7 @@ class _TableRow extends StatelessWidget {
                 ),
                 if (row.value case final value?) ...[
                   const SizedBox(width: 8),
-                  Text('$value',
+                  Text(format?.call(value) ?? '$value',
                       style: TTTextStyle.title18.copyWith(fontSize: 16)),
                 ],
               ],
@@ -586,7 +611,8 @@ class _SheetHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            Text(title, textAlign: TextAlign.center, style: TTTextStyle.title18),
+            Text(title,
+                textAlign: TextAlign.center, style: TTTextStyle.title18),
           ],
         ),
       );
