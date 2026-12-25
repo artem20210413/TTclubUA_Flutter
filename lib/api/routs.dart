@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:tt_club_ua/config/HardConfig.dart';
 
 // Адреса бекенду: розкоментований має бути лише один рядок.
-const _HOST = 'https://ttclub.com.ua'; // прод
-// const _HOST = 'http://localhost'; // локалка (iOS-симулятор)
+// const _HOST = 'https://ttclub.com.ua'; // прод
+const _HOST = 'http://localhost'; // локалка (iOS-симулятор)
 const URL_HOST = _HOST;
 
 String buildEnvironment() {
