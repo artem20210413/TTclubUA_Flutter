@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -341,6 +342,38 @@ void main() {
     await tester.pump(const Duration(seconds: 90));
     await _settle(tester);
     expect(_requests, hasLength(2));
+  });
+
+  testWidgets('вібрація: вгадав — двічі легко, не вгадав — один раз',
+      (tester) async {
+    final played = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') {
+        played.add('${call.arguments}'.split('.').last);
+      }
+      return null;
+    });
+    addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+    await _open(tester);
+    await tester.tap(find.text('Олег'));
+    await _settle(tester);
+    expect(played, ['lightImpact', 'lightImpact']);
+    played.clear();
+
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester);
+    await tester.tap(find.text('Марія'));
+    await _settle(tester);
+    expect(played, ['mediumImpact']);
+
+    // Уже відповіли раніше: просто відкрили сторінку.
+    _server = (_) async => _json(_quiz(result: _result(90)));
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester);
+    expect(played, hasLength(1));
   });
 
   testWidgets('перший за день', (tester) async {

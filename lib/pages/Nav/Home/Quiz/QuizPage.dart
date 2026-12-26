@@ -184,8 +184,7 @@ class _QuizPageState extends State<QuizPage> {
     if (data != null) {
       _version++;
       _show(data);
-      final isCorrect = data.quiz?.result?.isCorrect == true;
-      isCorrect ? HapticFeedback.mediumImpact() : HapticFeedback.lightImpact();
+      _vibrate(isCorrect: data.quiz?.result?.isCorrect == true);
     } else if (status == 409 || status == 422 || status == 404) {
       // Загадка змінилась або такого варіанта вже немає. Спробу не витрачено.
       setState(() => _selectedId = null);
@@ -193,6 +192,15 @@ class _QuizPageState extends State<QuizPage> {
           context, message ?? 'Ця загадка вже закрита', MessageType.error);
       await _load();
     }
+  }
+
+  /// Навмисно м'яко: вгадав — два легкі поштовхи, не вгадав — один короткий.
+  /// Системна «помилка» на iPhone — кілька різких ударів.
+  static Future<void> _vibrate({required bool isCorrect}) async {
+    if (!isCorrect) return HapticFeedback.mediumImpact();
+    HapticFeedback.lightImpact();
+    await Future.delayed(const Duration(milliseconds: 120));
+    HapticFeedback.lightImpact();
   }
 
   /// Раз на пів хвилини: оновлює «через 2 год 19 хв», а коли час вийшов,
