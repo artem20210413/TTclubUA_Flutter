@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../Storage/Search/CarSearchDto.dart';
@@ -17,6 +18,9 @@ class FaFaService {
 
   static const _searchTimeout = Duration(seconds: 15);
   static const sendTimeout = Duration(seconds: 60);
+
+  /// Росте після кожної надісланої «Фа-Фа»: рейтинг у гаражі оновлює цифри.
+  static final sentCount = ValueNotifier<int>(0);
 
   /// Перша сторінка пошуку. Кидає виняток, якщо відповіді немає.
   static Future<List<CarSearchDto>> searchCars(String query) async {
@@ -43,6 +47,7 @@ class FaFaService {
           .timeout(sendTimeout);
       switch (res.statusCode) {
         case 200 || 201 || 204:
+          sentCount.value++;
           return null;
         case 401:
           // SEND_MENTION іде повз спільний клієнт, який сам ловить 401.

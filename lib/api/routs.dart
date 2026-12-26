@@ -132,6 +132,9 @@ const URL_CITIES_MAP = '${_HOST}/api/cities/map';
 const URL_CITIES_USERS = '${_HOST}/api/cities/{id}/users';
 
 const URL_MENTION_LOCATIONS = '${_HOST}/api/mention/locations';
+const URL_MENTION_STATS = '${_HOST}/api/mention/stats';
+const URL_MENTION_STATS_HUNTERS = '${_HOST}/api/mention/stats/hunters';
+const URL_MENTION_STATS_CARS = '${_HOST}/api/mention/stats/cars';
 
 const URL_MODELS = '${_HOST}/api/models';
 const URL_GENES = '${_HOST}/api/genes';

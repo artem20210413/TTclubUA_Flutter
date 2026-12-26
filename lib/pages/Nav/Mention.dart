@@ -23,6 +23,7 @@ import '../../components/interface/SearchBarWidgetState.dart';
 import '../../components/generalModule.dart';
 import '../../config/default.dart';
 import 'Mention/CarFilterSheet.dart';
+import 'Mention/Rating/RatingLine.dart';
 
 class Mention extends StatefulWidget {
   const Mention({super.key});
@@ -215,8 +216,10 @@ class _MentionState extends State<Mention> {
       // mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         SizedBox(height: DeviceInsetsCache.viewPaddingTop),
+        const RatingLine(),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
+          // Відступ зверху дає RatingLine.
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
             children: [
               Expanded(

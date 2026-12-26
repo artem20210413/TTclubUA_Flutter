@@ -11,3 +11,26 @@ Future<http.Response> GET_MENTION_LOCATIONS(String? token) async {
 
   return response;
 }
+
+/// Свої цифри й перші місця рейтингу. [period]: `month` або `all`.
+Future<http.Response> API_MENTION_STATS(String? token, String period) =>
+    _getStats(URL_MENTION_STATS, token, {'period': period});
+
+/// Повний список мисливців, сторінками.
+Future<http.Response> API_MENTION_STATS_HUNTERS(
+        String? token, String period, int page) =>
+    _getStats(
+        URL_MENTION_STATS_HUNTERS, token, {'period': period, 'page': '$page'});
+
+/// Повний список авто, сторінками.
+Future<http.Response> API_MENTION_STATS_CARS(
+        String? token, String period, int page) =>
+    _getStats(
+        URL_MENTION_STATS_CARS, token, {'period': period, 'page': '$page'});
+
+Future<http.Response> _getStats(
+        String url, String? token, Map<String, String> query) =>
+    api
+        .get(Uri.parse(url).replace(queryParameters: query),
+            headers: HEADERS(token))
+        .timeout(_kRequestTimeout);
