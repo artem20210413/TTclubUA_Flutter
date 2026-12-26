@@ -543,6 +543,12 @@ void main() {
                   {'place': 1, 'user': _user(_myId, 'Я'), 'points': 3},
                   {'place': 3, 'user': _user(9, 'Вадим'), 'points': 1},
                 ],
+                'today': {
+                  'answered_count': 1,
+                  'correct_count': 1,
+                  'first': _user(_myId, 'Я'),
+                  'correct': [_user(_myId, 'Я')],
+                },
                 'my': {'points': 3, 'place': 1},
               },
             })
@@ -550,6 +556,7 @@ void main() {
       await _open(tester);
       await openStats(tester);
       expect(find.text('Ти на першому місці'), findsOneWidget);
+      expect(find.text('Перша відповідь твоя'), findsOneWidget);
       expect(find.text('100%'), findsNothing);
       expect(find.text('Богдан'), findsNothing);
       expect(find.text('Вадим'), findsOneWidget);

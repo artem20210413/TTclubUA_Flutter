@@ -244,6 +244,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
     final first = stats.firstToday;
     final guessed = stats.guessedToday;
     final subtitle = switch (stats) {
+      _ when first != null && first.id == _myId => 'Перша відповідь твоя',
       _ when first != null => 'Перша відповідь: ${first.name}',
       _ when stats.answeredToday == 0 => 'Ще ніхто не відповів',
       _ when stats.correctToday == 0 => 'Ще ніхто не вгадав',
@@ -260,10 +261,11 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
         children: [
           for (final user in guessed.take(3))
             Align(
+              alignment: Alignment.centerLeft,
               widthFactor: 0.75,
               child: QuizAvatar(user, radius: 18, heroPrefix: 'quiz-today'),
             ),
-          if (guessed.isNotEmpty) const SizedBox(width: 16),
+          if (guessed.isNotEmpty) const SizedBox(width: 21),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,7 +359,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text('за весь час', style: TTTextStyle.subtitle),
+                    Text('за весь час', style: _noteStyle),
                   ],
                 ),
               ),
@@ -390,7 +392,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(label, style: TTTextStyle.subtitle),
+                          child: Text(label, style: _noteStyle),
                         ),
                         const SizedBox(width: 12),
                         Text(value, style: TTTextStyle.title18),
@@ -426,7 +428,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
                 ),
               ),
               if (best > 0 && !isRecord)
-                Text('рекорд $best', style: TTTextStyle.subtitle),
+                Text('рекорд $best', style: _noteStyle),
             ],
           ),
           const SizedBox(height: 12),
@@ -446,7 +448,7 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
                 : isRecord
                     ? 'Це твій рекорд. Не зупиняйся!'
                     : 'Ще ${quizDays(best - streak + 1)}, і буде новий рекорд',
-            style: TTTextStyle.subtitle,
+            style: _noteStyle,
           ),
         ],
       ),
@@ -544,6 +546,10 @@ class _QuizStatsSheetState extends State<QuizStatsSheet> {
 }
 
 const _streakColor = Color(0xFFFF9D3D);
+
+/// Світліший за звичайний підпис: на темній картці той ледь видно.
+final _noteStyle =
+    TTTextStyle.subtitle.copyWith(color: TTColors.text.withValues(alpha: 0.7));
 
 /// Кільце з часткою правильних відповідей.
 class _Accuracy extends StatelessWidget {
