@@ -47,31 +47,19 @@ void openRatingProfile(BuildContext context, RatingEntryDto entry) {
 class RatingAvatar extends StatelessWidget {
   final RatingEntryDto entry;
   final double radius;
-  final Color? ring;
 
-  const RatingAvatar(this.entry, {super.key, required this.radius, this.ring});
+  const RatingAvatar(this.entry, {super.key, required this.radius});
 
   @override
-  Widget build(BuildContext context) {
-    final avatar = HeroMode(
-      enabled: false,
-      child: UserAvatar(
-        name: entry.user.name,
-        imageUrl: entry.user.profileImage,
-        radius: radius,
-        enableTap: false,
-      ),
-    );
-    final ring = this.ring;
-    if (ring == null) return avatar;
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: ring, width: 2),
-      ),
-      child: avatar,
-    );
-  }
+  Widget build(BuildContext context) => HeroMode(
+        enabled: false,
+        child: UserAvatar(
+          name: entry.user.name,
+          imageUrl: entry.user.profileImage,
+          radius: radius,
+          enableTap: false,
+        ),
+      );
 }
 
 /// Фото авто на все відведене місце.

@@ -283,7 +283,7 @@ void main() {
     });
 
     double progressOf(WidgetTester tester) =>
-        tester.getSize(find.byKey(const ValueKey('rating-progress'))).width /
+        tester.getSize(find.byKey(const ValueKey('goal-progress'))).width /
         tester.getSize(find.byType(RatingGoal)).width;
 
     testWidgets('смужка: частка від результату першого місця', (tester) async {
@@ -316,7 +316,7 @@ void main() {
     testWidgets('смужки немає, поки немає фа-фа', (tester) async {
       _server = (request) => _route(request, stats: _stats(place: null));
       await _open(tester, const RatingPage());
-      expect(find.byKey(const ValueKey('rating-progress')), findsNothing);
+      expect(find.byKey(const ValueKey('goal-progress')), findsNothing);
     });
 
     testWidgets('далеко від трійки: мета — третє місце', (tester) async {

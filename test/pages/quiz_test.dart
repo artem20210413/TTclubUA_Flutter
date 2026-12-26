@@ -11,9 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tt_club_ua/Storage/Cache/HomeBannersCache.dart';
 import 'package:tt_club_ua/Storage/UserStorage.dart';
 import 'package:tt_club_ua/components/card/PromoCard.dart';
+import 'package:tt_club_ua/components/card/UserAvatar.dart';
+import 'package:tt_club_ua/components/statistic/TTGoalCard.dart';
 import 'package:tt_club_ua/pages/Nav/Home.dart';
 import 'package:tt_club_ua/pages/Nav/Home/Quiz/QuizPage.dart';
 import 'package:tt_club_ua/pages/Nav/Home/Quiz/quiz_widgets.dart';
+import 'package:tt_club_ua/pages/Nav/Mention/Profile.dart';
 
 const _myId = 5;
 
@@ -47,9 +50,9 @@ Map<String, dynamic> _quiz({Map<String, dynamic>? result, int id = 41}) => {
           'points_first': 3,
           'points_correct': 1,
           'options': [
-            {'id': 90, 'name': 'Марія'},
-            {'id': 12, 'name': 'Олег Коваль'},
-            {'id': 7, 'name': 'Іван Бондар'},
+            _user(90, 'Марія'),
+            _user(12, 'Олег Коваль'),
+            _user(7, 'Іван Бондар'),
           ],
           'result': result,
         },
@@ -93,7 +96,17 @@ Map<String, dynamic> _stats({int players = 40}) {
       'last_month': rows.take(5).toList(),
       'best_streaks': rows,
       'most_first': rows.take(2).toList(),
-      'my': {'correct': 22, 'percent': 55, 'streak': 7, 'best_streak': 12},
+      'my': {
+        'points': 70,
+        'place': 30,
+        'total_points': 152,
+        'first_count': 4,
+        'answered': 40,
+        'correct': 22,
+        'percent': 55,
+        'streak': 7,
+        'best_streak': 12,
+      },
     },
   };
 }
@@ -225,36 +238,109 @@ void main() {
     await _open(tester);
 
     expect(find.text('Марія'), findsOneWidget);
-    expect(
-        find.text('Одна спроба на день. Перша правильна відповідь – '
-            '3\u00A0бали, решта по 1'),
-        findsOneWidget);
-    expect(find.textContaining('Нова загадка о '), findsOneWidget);
+    expect(find.text('Чия це TT?'), findsOneWidget);
+    expect(find.text('Одна спроба. Першому +3, решті +1'), findsOneWidget);
+    expect(find.textContaining('Нова загадка '), findsOneWidget);
+    expect(find.byType(CircleAvatar), findsNWidgets(3));
     expect(find.textContaining('Вгадали'), findsNothing);
     expect(find.textContaining('AA0001AA'), findsNothing);
-    expect(find.text('–'), findsOneWidget); // місця ще немає
+    expect(find.textContaining('14 балів за місяць', findRichText: true),
+        findsOneWidget); // місця ще немає
+    expect(find.text('7 днів'), findsOneWidget);
     expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
   });
 
   testWidgets('три швидкі натискання — одна відповідь', (tester) async {
     await _open(tester);
     await tester.tap(find.text('Марія'));
-    await tester.tap(find.text('Олег Коваль'));
+    await tester.tap(find.text('Олег'));
     await tester.tap(find.text('Марія'));
     await _settle(tester);
 
     final sent = _sent('POST', '/car-quiz/41/answer');
     expect(sent, hasLength(1));
     expect(jsonDecode(sent.single.body), {'user_id': 90});
-    expect(find.text('Не цього разу, але серія триває'), findsOneWidget);
+    expect(find.text('Не вгадано'), findsOneWidget);
     expect(find.byIcon(Icons.close), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsOneWidget);
-    expect(find.text('TTS MK2 · AA0001AA'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNothing);
+    expect(find.text('TTS MK2 · AA0001AA · серія триває'), findsOneWidget);
     expect(find.textContaining('Вгадали 12 з 20'), findsOneWidget);
 
     await tester.tap(find.text('Марія'));
     await _settle(tester);
     expect(_sent('POST', '/answer'), hasLength(1));
+    expect(find.byType(Profile), findsNothing);
+  });
+
+  testWidgets('після відповіді власник більший і відкриває профіль',
+      (tester) async {
+    await _open(tester);
+    double sizeOf(int id) => tester
+        .getSize(find.descendant(
+            of: find.byKey(ValueKey(id)), matching: find.byType(CircleAvatar)))
+        .width;
+    expect(sizeOf(12), sizeOf(90));
+    final before = tester.getTopLeft(find.text('Марія'));
+
+    await tester.tap(find.text('Марія'));
+    await _settle(tester);
+    expect(sizeOf(12), greaterThan(sizeOf(90)));
+    expect(tester.getTopLeft(find.text('Марія')), before);
+
+    await tester.tap(find.text('Олег'));
+    await _settle(tester);
+    expect(
+        tester.widget<Profile>(find.byType(Profile, skipOffstage: false)).id,
+        12);
+    await tester.pump(const Duration(seconds: 20));
+  });
+
+  testWidgets('до відповіді ініціали, фото — лише після', (tester) async {
+    // Самих фото в тестах немає, важливо лише, чи їх показують.
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.exception is! NetworkImageLoadException) onError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = onError);
+    Map<String, dynamic> withPhotos(Map<String, dynamic> body) {
+      for (final option in body['data']['quiz']['options'] as List) {
+        option['profile_image'] = 'https://x/avatar-${option['id']}.webp';
+      }
+      return body;
+    }
+
+    _server = (request) async => _json(withPhotos(
+        _quiz(result: request.method == 'POST' ? _result(90) : null)));
+    await _open(tester);
+    expect(find.text('М'), findsOneWidget);
+    expect(find.text('ОК'), findsOneWidget);
+    expect(find.text('ІБ'), findsOneWidget);
+    expect(find.byType(UserAvatar), findsNothing);
+
+    await tester.tap(find.text('Марія'));
+    await _settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(UserAvatar), findsNWidgets(3));
+    expect(find.text('ОК'), findsNothing);
+    FlutterError.onError = onError;
+  });
+
+  testWidgets('час вийшов — нова загадка просить себе сама, один раз',
+      (tester) async {
+    _server = (_) async {
+      final body = _quiz();
+      (body['data']['quiz'] as Map)['closes_at'] =
+          DateTime.now().subtract(const Duration(minutes: 1)).toIso8601String();
+      return _json(body);
+    };
+    await _open(tester);
+    expect(_requests, hasLength(1));
+    await tester.pump(const Duration(seconds: 30));
+    await _settle(tester);
+    expect(_requests, hasLength(2));
+    await tester.pump(const Duration(seconds: 90));
+    await _settle(tester);
+    expect(_requests, hasLength(2));
   });
 
   testWidgets('перший за день', (tester) async {
@@ -274,7 +360,7 @@ void main() {
       return _ok(request);
     };
     await _open(tester);
-    await tester.tap(find.text('Олег Коваль'));
+    await tester.tap(find.text('Олег'));
     await _settle(tester);
     // Інший варіант уже не обрати.
     await tester.tap(find.text('Марія'));
@@ -361,15 +447,14 @@ void main() {
           });
     await _open(tester);
     expect(find.text('Сьогодні загадки немає. Зазирніть завтра'), findsOneWidget);
-    await tester.tap(find.text('Статистика'));
+    await tester.tap(find.byTooltip('Статистика'));
     await _settle(tester);
-    expect(find.text('Моя статистика'), findsOneWidget);
+    expect(find.text('Рекорди'), findsOneWidget);
   });
 
   group('статистика', () {
     Future<void> openStats(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Статистика'));
-      await tester.tap(find.text('Статистика'));
+      await tester.tap(find.byTooltip('Статистика'));
       await _settle(tester);
     }
 
@@ -397,76 +482,116 @@ void main() {
       final pinned = find.byKey(const ValueKey('quiz-my-pinned-row'));
       await _open(tester);
       await openStats(tester);
-      final scroll = find.byType(CustomScrollView);
+      final scroll = find.byType(CustomScrollView).last;
 
-      await tester.drag(scroll, const Offset(0, -500));
+      await tester.drag(scroll, const Offset(0, -300));
       await _settle(tester);
       expect(pinned, findsOneWidget);
-      expect(find.text('Учасник 30'), findsOneWidget);
-
+      expect(find.descendant(of: pinned, matching: find.text('Ти')),
+          findsOneWidget);
       expect(find.text('70 балів'), findsOneWidget);
 
       // Свій рядок на екрані: закріплений зник, виділений лишився.
-      await tester.drag(scroll, const Offset(0, -1375));
-      await _settle(tester);
+      for (var i = 0;
+          i < 20 && find.text('Учасник 33').hitTestable().evaluate().isEmpty;
+          i++) {
+        await tester.drag(scroll, const Offset(0, -150));
+        await _settle(tester);
+      }
       expect(pinned, findsNothing);
-      expect(find.text('Учасник 30').hitTestable(), findsOneWidget);
+      expect(find.text('Ти').hitTestable(), findsOneWidget);
 
       // Кінець списку: видно всіх, хто грав.
-      await tester.drag(scroll, const Offset(0, -900));
+      await tester.drag(scroll, const Offset(0, -2500));
       await _settle(tester);
-      expect(find.text('Учасник 40'), findsOneWidget);
-      expect(find.text('Минулий місяць'), findsOneWidget);
+      expect(find.text('Учасник 40').hitTestable(), findsOneWidget);
     });
 
-    testWidgets('свої бали й місце, у таблиці — бали або спроби',
+    testWidgets('місяць: перші троє на п\'єдесталі, решта у списку, є ціль',
+        (tester) async {
+      await _open(tester);
+      await openStats(tester);
+      for (var i = 1; i <= 4; i++) {
+        expect(find.text('Учасник $i'), findsOneWidget);
+      }
+      expect(find.text('30 місце, ще 27 балів до третього місця'),
+          findsOneWidget);
+      expect(find.text('70 балів · 20 спроб'), findsOneWidget);
+      expect(find.text('70%'), findsOneWidget);
+      expect(find.text('Сьогодні вгадали 2 з 20'), findsOneWidget);
+      expect(find.text('Перша відповідь: Андрій'), findsOneWidget);
+
+      await tester.tap(find.text('Найактивніші'));
+      await _settle(tester);
+      expect(find.text('49 спроб'), findsNothing); // останній у списку
+      expect(find.text('10 спроб').hitTestable(), findsOneWidget);
+      Navigator.of(tester.element(find.text('10 спроб'))).pop();
+      await _settle(tester);
+
+      await tester.tap(find.text('Минулий місяць'));
+      await _settle(tester);
+      expect(find.text('Учасник 5').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('спільне перше місце: «+1» і всі за натисканням',
         (tester) async {
       _server = (request) async => request.url.path.endsWith('/stats')
           ? _json({
               'data': {
                 'top_points': [
-                  {'place': 2, 'user': _user(_myId, 'Я'), 'points': 3},
+                  {'place': 1, 'user': _user(8, 'Богдан'), 'points': 3},
+                  {'place': 1, 'user': _user(_myId, 'Я'), 'points': 3},
+                  {'place': 3, 'user': _user(9, 'Вадим'), 'points': 1},
                 ],
-                'top_tries': [
-                  {'place': 1, 'user': _user(_myId, 'Я'), 'tries': 1},
-                ],
-                'my': {
-                  'points': 3,
-                  'place': 2,
-                  'total_points': 52,
-                  'first_count': 4,
-                },
+                'my': {'points': 3, 'place': 1},
               },
             })
           : _ok(request);
       await _open(tester);
       await openStats(tester);
-      String numberOver(String label) => tester
+      expect(find.text('Ти на першому місці'), findsOneWidget);
+      expect(find.text('100%'), findsNothing);
+      expect(find.text('Богдан'), findsNothing);
+      expect(find.text('Вадим'), findsOneWidget);
+
+      await tester.tap(find.text('+1'));
+      await _settle(tester);
+      expect(find.text('1 місце'), findsOneWidget);
+      expect(find.text('Богдан').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('вкладка «Я»: влучність, серія й бали', (tester) async {
+      await _open(tester);
+      await openStats(tester);
+      await tester.tap(find.text('Я').last);
+      await _settle(tester);
+      String valueOf(String label) => tester
           .widgetList<Text>(find.descendant(
               of: find.ancestor(
                   of: find.text(label), matching: find.byType(MergeSemantics)),
               matching: find.byType(Text)))
-          .first
+          .last
           .data!;
-      expect(numberOver('Бали за місяць'), '3');
-      expect(numberOver('Місце за місяць'), '2');
-      expect(numberOver('Бали за весь час'), '52');
-      expect(numberOver('Перших відповідей'), '4');
-      expect(find.text('3 бали'), findsOneWidget);
-
-      await tester.tap(find.text('Найактивніші'));
-      await _settle(tester);
-      expect(find.text('1 спроба'), findsOneWidget);
-      expect(numberOver('Бали за місяць'), '3');
+      expect(find.text('55%'), findsOneWidget);
+      expect(find.text('Вгадано 22 з 40'), findsOneWidget);
+      expect(find.text('Серія 7 днів'), findsOneWidget);
+      expect(find.text('рекорд 12'), findsOneWidget);
+      expect(find.text('Ще 6 днів, і буде новий рекорд'), findsOneWidget);
+      expect(valueOf('Місце за місяць'), '30');
+      expect(valueOf('Бали за місяць'), '70');
+      expect(valueOf('Бали за весь час'), '152');
+      expect(valueOf('Перших відповідей'), '4');
     });
 
     testWidgets('рекорд відкриває повну таблицю', (tester) async {
       await _open(tester);
       await openStats(tester);
-      expect(find.text('31 день'), findsOneWidget);
-      expect(find.text('9 разів'), findsOneWidget);
+      await tester.tap(find.text('Рекорди'));
+      await _settle(tester);
+      expect(find.text('31 день'), findsNWidgets(3));
+      expect(find.text('9 разів'), findsNWidgets(2));
 
-      await tester.tap(find.text('31 день'));
+      await tester.tap(find.text('Найдовша серія'));
       await _settle(tester);
       expect(find.text('Учасник 7').hitTestable(), findsOneWidget);
       expect(find.byKey(const ValueKey('quiz-my-pinned-row')).hitTestable(),
@@ -480,9 +605,18 @@ void main() {
       await _open(tester);
       await openStats(tester);
       expect(find.text('Ще ніхто не грав цього місяця'), findsOneWidget);
+      expect(find.text('Дай відповідь – і ти в таблиці місяця'),
+          findsOneWidget);
       expect(find.text('Ще ніхто не відповів'), findsOneWidget);
-      expect(find.text('Рекорди'), findsNothing);
       expect(find.text('Минулий місяць'), findsNothing);
+
+      await tester.tap(find.text('Я').last);
+      await _settle(tester);
+      expect(find.text('Ще жодної відповіді'), findsOneWidget);
+      expect(find.text('Серії ще немає'), findsOneWidget);
+      await tester.tap(find.text('Рекорди'));
+      await _settle(tester);
+      expect(find.text('Рекордів ще немає'), findsOneWidget);
     });
   });
 
@@ -490,26 +624,50 @@ void main() {
     (const Size(320, 640), 1.0),
     (const Size(360, 740), 1.3),
     (const Size(390, 844), 1.0),
+    (const Size(320, 568), 1.5),
     (const Size(820, 1180), 1.0),
   ]) {
     testWidgets('$size, шрифт $scale: усі варіанти видно без прокрутки',
         (tester) async {
       await _open(tester, size: size, textScale: scale);
-      expect(tester.getRect(find.text('Іван Бондар')).bottom,
+      expect(tester.getRect(find.text('Бондар')).bottom,
           lessThan(size.height));
       expect(tester.getSize(find.byType(Image)).height,
           greaterThanOrEqualTo(180));
+      final line = find.textContaining('14 балів', findRichText: true);
+      await tester.scrollUntilVisible(line, 100,
+          scrollable: find.byType(Scrollable).first);
+      expect(line, findsOneWidget);
 
       await tester.tap(find.text('Марія'));
       await _settle(tester);
-      await tester.dragUntilVisible(find.text('Статистика'),
-          find.byType(ListView), const Offset(0, -100));
+      await tester.tap(find.byTooltip('Статистика'));
       await _settle(tester);
-      await tester.tap(find.text('Статистика'));
-      await _settle(tester);
-      expect(find.text('Моя статистика'), findsOneWidget);
+      expect(find.text('Рекорди'), findsOneWidget);
     });
   }
+
+  test('скільки лишилось до нової загадки', () {
+    final now = DateTime(2026, 12, 26, 9, 41);
+    String left(int minutes) =>
+        quizTimeLeft(now.add(Duration(minutes: minutes)), now);
+    expect(left(139), 'через 2 год 19 хв');
+    expect(left(60), 'через 1 год');
+    expect(left(5), 'через 5 хв');
+    expect(quizTimeLeft(now.add(const Duration(seconds: 10)), now),
+        'через 1 хв');
+    expect(left(0), 'о 09:41');
+    expect(left(60 * 30), 'о 15:41');
+  });
+
+  test('ціль: скільки до вищого місця', () {
+    String goal(int place, int value, Map<int, int> top) => goalTitle(
+        place: place, value: value, top: top, format: quizPoints);
+    expect(goal(2, 12, {1: 17, 2: 12}), 'Ще 5 балів до першого місця');
+    expect(goal(3, 1, {1: 3, 3: 1}), 'Ще 2 бали до першого місця');
+    expect(goal(9, 1, {1: 9, 2: 5, 3: 4}),
+        '9 місце, ще 3 бали до третього місця');
+  });
 
   test('відмінювання', () {
     expect([1, 3, 5, 11, 21, 112].map(quizPoints), [

@@ -13,6 +13,8 @@ class TTScaffold extends StatelessWidget {
   final Widget? bottomNavigationBar;
   final FloatingActionButtonLocation? floatingActionButtonLocation;
   final VoidCallback? onBackPressed;
+  final List<Widget>? actions;
+  final double toolbarHeight;
 
   const TTScaffold({
     super.key,
@@ -25,6 +27,8 @@ class TTScaffold extends StatelessWidget {
     this.bottomNavigationBar,
     this.floatingActionButtonLocation,
     this.onBackPressed,
+    this.actions,
+    this.toolbarHeight = 32,
   });
 
   @override
@@ -38,7 +42,8 @@ class TTScaffold extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          toolbarHeight: 32,
+          toolbarHeight: toolbarHeight,
+          actions: actions,
           centerTitle: true,
           scrolledUnderElevation: 0,
           surfaceTintColor: Colors.transparent,

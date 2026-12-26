@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../Storage/Cache/AccentColorCache.dart';
 import '../../../../api/routs/Dto/Mention/MentionRatingDto.dart';
+import '../../../../components/statistic/TTGoalCard.dart';
+import '../../../../components/statistic/TTPodium.dart';
 import '../../../../config/default.dart';
 import 'rating_widgets.dart';
 
@@ -10,13 +12,6 @@ typedef RatingPlaceTap = void Function(RatingPlaceDto place);
 
 /// П'єдестал мисливців: 2, 1 і 3 місця.
 class RatingPodium extends StatelessWidget {
-  static const _medals = [
-    Color(0xFFE9C14B),
-    Color(0xFFB9C0C8),
-    Color(0xFFC08552),
-  ];
-  static const _heights = [86.0, 62.0, 44.0];
-
   final List<RatingPlaceDto> places;
   final int? myId;
   final RatingPlaceTap onTap;
@@ -29,142 +24,34 @@ class RatingPodium extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final number in const [2, 1, 3])
-            Expanded(
-              child: switch (
-                  places.where((place) => place.place == number).firstOrNull) {
-                final place? when place.entries.isNotEmpty =>
-                  _buildStep(context, place),
-                _ => const SizedBox.shrink(),
-              },
-            ),
-        ],
-      );
+  Widget build(BuildContext context) => TTPodium([
+        for (final place in places)
+          if (place.entries.isNotEmpty) _step(place),
+      ]);
 
-  Widget _buildStep(BuildContext context, RatingPlaceDto place) {
-    final accent = AccentColorCache.accentColor;
-    final medal = _medals[place.place - 1];
-    final isFirst = place.place == 1;
-    final others = place.count - 1;
+  TTPodiumStep _step(RatingPlaceDto place) {
     final me = place.entries.where((e) => e.user.id == myId).firstOrNull;
-    final radius = isFirst ? 36.0 : 24.0;
-    final ring = place.isMine
-        ? accent
-        : isFirst
-            ? medal
-            : TTColors.background;
-
-    return Semantics(
-      button: true,
-      label: '${place.place} місце',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onTap(place),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                children: [
-                  RatingAvatar(me ?? place.entries.first,
-                      radius: radius, ring: ring),
-                  if (others > 0)
-                    Align(widthFactor: 0.65, child: _More(others)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                switch (place.isMine) {
-                  true when me != null => 'Ти',
-                  // Я серед тих, кого сервер не показав.
-                  true => 'Серед них ти',
-                  false => place.entries.first.title,
-                },
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TTTextStyle.title18.copyWith(
-                  fontSize: 15,
-                  color: place.isMine ? accent : null,
-                ),
-              ),
-            ),
-            Text(
-              '${place.value} авто',
-              maxLines: 1,
-              style: TTTextStyle.caption.copyWith(fontSize: 13),
-            ),
-            const SizedBox(height: 8),
-            _buildPedestal(place.place, medal),
-          ],
-        ),
-      ),
+    final user = (me ?? place.entries.first).user;
+    return TTPodiumStep(
+      place: place.place,
+      userName: user.name,
+      imageUrl: user.profileImage,
+      title: switch (place.isMine) {
+        true when me != null => 'Ти',
+        // Я серед тих, кого сервер не показав.
+        true => 'Серед них ти',
+        false => user.name,
+      },
+      value: '${place.value} авто',
+      others: place.count - 1,
+      isMine: place.isMine,
+      onTap: () => onTap(place),
     );
   }
-
-  Widget _buildPedestal(int number, Color medal) => Container(
-        height: _heights[number - 1],
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        padding: const EdgeInsets.only(top: 6),
-        alignment: Alignment.topCenter,
-        decoration: BoxDecoration(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              medal.withValues(alpha: 0.34),
-              medal.withValues(alpha: 0),
-            ],
-          ),
-          border: Border(top: BorderSide(color: medal, width: 2)),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            '$number',
-            textScaler: TextScaler.noScaling,
-            style: TTTextStyle.title
-                .copyWith(fontSize: number == 1 ? 34 : 26, color: medal),
-          ),
-        ),
-      );
-}
-
-class _More extends StatelessWidget {
-  final int count;
-
-  const _More(this.count);
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 52,
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: TTColors.input_focused,
-          border: Border.all(color: TTColors.background, width: 2),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text('+$count',
-              style: TTTextStyle.title18.copyWith(fontSize: 15)),
-        ),
-      );
 }
 
 /// Мої цифри й мета: скільки авто до вищого місця.
 class RatingGoal extends StatelessWidget {
-  static const _names = ['першого', 'другого', 'третього'];
-
   final MentionRatingDto rating;
 
   /// Прогорнути до свого рядка; null — мене в списку немає.
@@ -172,119 +59,32 @@ class RatingGoal extends StatelessWidget {
 
   const RatingGoal(this.rating, {super.key, this.onTap});
 
-  String get _title {
-    final me = rating.me;
-    final place = me.place;
-    if (place == null) return 'Одна фа-фа – і ти в рейтингу';
-    if (place == 1) return 'Ти на першому місці';
-
-    // Сервер віддає лише три перші місця: далеким від них ціль — третє.
-    final target = place > 4 ? 3 : place - 1;
-    final goal = rating.hunters.where((row) => row.place == target).firstOrNull;
-    final left = goal == null ? 0 : goal.value - me.uniqueCars;
-    if (left <= 0) return 'Твоє місце – $place';
-    final text = 'ще $left авто до ${_names[target - 1]} місця';
-    return place > 3 ? '$place місце, $text' : 'Ще${text.substring(2)}';
-  }
-
-  /// Моя частка від результату першого місця; null — порівнювати нічого.
-  double? get _progress {
-    final leader =
-        rating.hunters.where((row) => row.place == 1).firstOrNull?.value ?? 0;
-    if (rating.me.place == null || leader <= 0) return null;
-    return (rating.me.uniqueCars / leader).clamp(0.0, 1.0);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final accent = AccentColorCache.accentColor;
     final me = rating.me;
-    final progress = _progress;
+    final place = me.place;
+    final top = {for (final row in rating.hunters) row.place: row.value};
+    final leader = top[1] ?? 0;
 
-    return Material(
-      color: Colors.black.withValues(alpha: 0.25),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: accent.withValues(alpha: 0.6)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          children: [
-            if (progress != null)
-              Positioned.fill(
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: progress),
-                  duration: const Duration(milliseconds: 700),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, value, child) => FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: value,
-                    child: child,
-                  ),
-                  child: DecoratedBox(
-                    key: const ValueKey('rating-progress'),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [
-                        accent.withValues(alpha: 0.06),
-                        accent.withValues(alpha: 0.3),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(child: _buildText(me)),
-                  if (progress != null && me.place != 1) ...[
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${(progress * 100).floor()}%',
-                          style: TTTextStyle.title.copyWith(fontSize: 20),
-                        ),
-                        Text(
-                          'до першого',
-                          style: TTTextStyle.caption.copyWith(
-                            color: TTColors.text.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
+    return TTGoalCard(
+      title: place == null
+          ? 'Одна фа-фа – і ти в рейтингу'
+          : goalTitle(
+              place: place,
+              value: me.uniqueCars,
+              top: top,
+              format: (left) => '$left авто',
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildText(MentionRatingMeDto me) {
-    // Світліший за звичайний підпис: під ним кольорова смужка.
-    final style = TTTextStyle.caption.copyWith(
-      fontSize: 13,
-      height: 1.35,
-      color: TTColors.text.withValues(alpha: 0.7),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(_title, style: TTTextStyle.title18.copyWith(fontSize: 16)),
-        const SizedBox(height: 3),
+      lines: [
         if (me.sent > 0)
-          Text(
-            '${me.sent} фа-фа · ${RatingKind.hunters.format(me.uniqueCars)}',
-            style: style,
-          ),
-        Text('Зловили мене ${ratingTimes(me.received)}', style: style),
+          '${me.sent} фа-фа · ${RatingKind.hunters.format(me.uniqueCars)}',
+        'Зловили мене ${ratingTimes(me.received)}',
       ],
+      progress: place == null || leader <= 0
+          ? null
+          : (me.uniqueCars / leader).clamp(0.0, 1.0),
+      isFirst: place == 1,
+      onTap: onTap,
     );
   }
 }

@@ -42,7 +42,7 @@ class QuizDto {
   final int pointsCorrect;
 
   /// Порядок від сервера, однаковий для всіх.
-  final List<QuizOptionDto> options;
+  final List<QuizUserDto> options;
 
   /// null — учасник ще не відповів.
   final QuizResultDto? result;
@@ -63,22 +63,10 @@ class QuizDto {
         imageUrl: absolutizeImageUrl(json['image_url']?.toString()) ?? '',
         pointsFirst: _toInt(json['points_first']),
         pointsCorrect: _toInt(json['points_correct']),
-        options: _toList(json['options'], QuizOptionDto.fromJson),
+        options: _toList(json['options'], QuizUserDto.fromJson),
         result: json['result'] is Map<String, dynamic>
             ? QuizResultDto.fromJson(json['result'])
             : null,
-      );
-}
-
-class QuizOptionDto {
-  final int id;
-  final String name;
-
-  const QuizOptionDto({required this.id, required this.name});
-
-  factory QuizOptionDto.fromJson(Map<String, dynamic> json) => QuizOptionDto(
-        id: _toInt(json['id']),
-        name: json['name']?.toString() ?? '',
       );
 }
 
@@ -207,6 +195,8 @@ class QuizStatsDto {
   final int? myPlace;
   final int myTotalPoints;
   final int myFirstCount;
+  /// Скільки разів відповідав за весь час і скільки з них правильно.
+  final int myAnswered;
   final int myCorrect;
   final int myPercent;
   final int myStreak;
@@ -226,6 +216,7 @@ class QuizStatsDto {
     required this.myPlace,
     required this.myTotalPoints,
     required this.myFirstCount,
+    required this.myAnswered,
     required this.myCorrect,
     required this.myPercent,
     required this.myStreak,
@@ -249,6 +240,7 @@ class QuizStatsDto {
       myPlace: _toIntOrNull(my['place']),
       myTotalPoints: _toInt(my['total_points']),
       myFirstCount: _toInt(my['first_count']),
+      myAnswered: _toInt(my['answered']),
       myCorrect: _toInt(my['correct']),
       myPercent: _toInt(my['percent']),
       myStreak: _toInt(my['streak']),

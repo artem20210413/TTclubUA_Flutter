@@ -1,10 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../Storage/Cache/AccentColorCache.dart';
 import '../../../../Storage/UserStorage.dart';
@@ -13,16 +13,16 @@ import '../../../../api/routs/car_quiz.dart';
 import '../../../../components/TTLoadError.dart';
 import '../../../../components/TTLoading.dart';
 import '../../../../components/TTRefreshIndicator.dart';
-import '../../../../components/card/UserAvatar.dart';
 import '../../../../components/generalModule.dart';
 import '../../../../components/layout/TTScaffold.dart';
 import '../../../../components/viewers/FullImageViewer.dart';
 import '../../../../config/default.dart';
 import '../../Mention/Profile.dart';
+import 'QuizOptions.dart';
 import 'QuizStatsSheet.dart';
 import 'quiz_widgets.dart';
 
-/// Гра «Чия це TT?»: фото клубного авто і три імені, одна спроба на день.
+/// Гра «Чия це TT?»: фото клубного авто і троє учасників, одна спроба на день.
 /// Правильну відповідь і бали знає лише сервер.
 class QuizPage extends StatefulWidget {
   /// Звідки брати фото; у тестах — без мережі.
@@ -42,8 +42,8 @@ enum _Photo { loading, ready, failed }
 class _QuizPageState extends State<QuizPage> {
   static const _photoTimeout = Duration(seconds: 30);
   static const _minPhotoHeight = 180.0;
-  static const _optionMinHeight = 56.0;
-  static const _gap = 10.0;
+  static const _gap = 18.0;
+  static const _side = 12.0;
 
   CarQuizDto? _data;
   bool _hasLoadError = false;
@@ -59,12 +59,24 @@ class _QuizPageState extends State<QuizPage> {
   int? _selectedId;
   bool _isSending = false;
 
+  late final Timer _timer;
+
+  /// Загадка, час якої вийшов і нову вже просили.
+  int? _expiredId;
+
   bool get _hasSendError => _selectedId != null && !_isSending;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _tick());
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -89,8 +101,8 @@ class _QuizPageState extends State<QuizPage> {
     }
   }
 
-  CarQuizDto _parse(String body) => CarQuizDto.fromJson(
-      (jsonDecode(body) as Map<String, dynamic>)['data']
+  CarQuizDto _parse(String body) =>
+      CarQuizDto.fromJson((jsonDecode(body) as Map<String, dynamic>)['data']
           as Map<String, dynamic>);
 
   void _show(CarQuizDto data) {
@@ -101,6 +113,12 @@ class _QuizPageState extends State<QuizPage> {
     });
     final url = data.quiz?.imageUrl;
     if (url != null && url != _photoUrl) _loadPhoto(url);
+    // Щоб після відповіді кола перегорнулись одразу на фото, а не на порожнє.
+    for (final option in data.quiz?.options ?? const <QuizUserDto>[]) {
+      if (option.profileImage case final image?) {
+        precacheImage(NetworkImage(image), context, onError: (_, __) {});
+      }
+    }
   }
 
   /// Поки фото немає на екрані, відповідати не можна.
@@ -177,44 +195,75 @@ class _QuizPageState extends State<QuizPage> {
     }
   }
 
+  /// Раз на пів хвилини: оновлює «через 2 год 19 хв», а коли час вийшов,
+  /// забирає нову загадку.
+  void _tick() {
+    final quiz = _data?.quiz;
+    final closesAt = quiz?.closesAt;
+    if (closesAt == null) return;
+    // Обрана відповідь ще не дійшла: загадку з-під неї не міняємо. Годинник
+    // телефона може поспішати, тож ту саму загадку просимо один раз.
+    if (!closesAt.isAfter(DateTime.now()) &&
+        _selectedId == null &&
+        _expiredId != quiz!.id) {
+      _expiredId = quiz.id;
+      _load();
+    }
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = _data;
+    final streak = data?.me.streak ?? 0;
     return TTScaffold(
-      title: 'Чия це TT?',
+      // Із загадкою питання стоїть під фото.
+      title: data?.quiz == null ? 'Чия це TT?' : null,
+      toolbarHeight: 48,
+      actions: data == null
+          ? null
+          : [
+              if (streak > 0) _buildStreak(streak),
+              IconButton(
+                tooltip: 'Статистика',
+                icon: const Icon(Icons.bar_chart_rounded,
+                    color: TTColors.text, size: 26),
+                onPressed: () => showQuizStatsSheet(context),
+              ),
+              const SizedBox(width: 4),
+            ],
       body: data != null
           ? LayoutBuilder(
               builder: (context, constraints) => TTRefreshIndicator(
                 accentColor: AccentColorCache.accentColor,
                 onRefresh: _load,
-                child: ListView(
+                child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),
-                  padding: EdgeInsets.fromLTRB(
-                      16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
-                  children: [
-                    if (data.quiz case final quiz?)
-                      ..._buildQuiz(quiz, constraints)
-                    else
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 64),
-                        child: Text(
-                          'Сьогодні загадки немає. Зазирніть завтра',
-                          textAlign: TextAlign.center,
-                          style: TTTextStyle.title18,
-                        ),
+                  slivers: [
+                    // Рахунок притиснутий до низу, коли місця вистачає.
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (data.quiz case final quiz?)
+                            ..._buildQuiz(quiz, constraints)
+                          else
+                            const Padding(
+                              padding: EdgeInsets.symmetric(
+                                  vertical: 64, horizontal: 16),
+                              child: Text(
+                                'Сьогодні загадки немає. Зазирніть завтра',
+                                textAlign: TextAlign.center,
+                                style: TTTextStyle.title18,
+                              ),
+                            ),
+                          const Spacer(),
+                          _buildFooter(data),
+                        ],
                       ),
-                    const SizedBox(height: 16),
-                    QuizNumbers([
-                      ('${data.me.points}', 'Бали'),
-                      ('${data.me.place ?? '–'}', 'Місце'),
-                      ('${data.me.streak}', 'Серія'),
-                    ]),
-                    const SizedBox(height: 12),
-                    QuizButton(
-                      text: 'Статистика',
-                      onPressed: () => showQuizStatsSheet(context),
                     ),
                   ],
                 ),
@@ -226,246 +275,232 @@ class _QuizPageState extends State<QuizPage> {
     );
   }
 
+  Widget _buildStreak(int streak) => Center(
+        child: Semantics(
+          label: 'Серія: ${quizDays(streak)}',
+          excludeSemantics: true,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.local_fire_department_rounded,
+                    size: 18, color: Color(0xFFFF9D3D)),
+                const SizedBox(width: 5),
+                Text(quizDays(streak),
+                    style: TTTextStyle.title18.copyWith(fontSize: 14)),
+              ],
+            ),
+          ),
+        ),
+      );
+
   List<Widget> _buildQuiz(QuizDto quiz, BoxConstraints constraints) {
     final result = quiz.result;
+    final canAnswer =
+        result == null && _selectedId == null && _photo == _Photo.ready;
     return [
-      _buildPhoto(quiz, _photoHeight(quiz, constraints)),
-      const SizedBox(height: 12),
-      // Однакова висота до й після відповіді, щоб кнопки не стрибали.
-      ConstrainedBox(
-        constraints: BoxConstraints(minHeight: _textHeight),
-        child: Center(
-          child: result != null ? _buildSummary(result) : _buildRules(quiz),
+      _buildPhoto(quiz, _photoHeight(constraints)),
+      const SizedBox(height: _gap),
+      _buildTitle(quiz),
+      const SizedBox(height: _gap),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _side),
+        child: QuizOptions(
+          width: constraints.maxWidth - _side * 2,
+          options: quiz.options,
+          result: result,
+          selectedId: _selectedId,
+          isSending: _isSending,
+          onAnswer: canAnswer ? _answer : null,
+          onOwnerTap: (id) => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Profile(id: id)),
+          ),
         ),
       ),
-      for (final option in quiz.options) ...[
-        const SizedBox(height: _gap),
-        _buildOption(option, quiz),
-      ],
-      if (_hasSendError && result == null) ...[
-        const SizedBox(height: 14),
-        const Text(
-          'Відповідь не надіслано. Спробу не втрачено.',
-          textAlign: TextAlign.center,
-          style: TTTextStyle.subtitle,
+      if (_hasSendError && result == null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            children: [
+              Text(
+                'Відповідь не надіслано. Спробу не втрачено.',
+                textAlign: TextAlign.center,
+                style: _noteStyle,
+              ),
+              const SizedBox(height: 10),
+              QuizButton(
+                text: 'Надіслати ще раз',
+                onPressed: () => _answer(_selectedId!),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
-        QuizButton(
-          text: 'Надіслати ще раз',
-          onPressed: () => _answer(_selectedId!),
-        ),
-      ],
-      if (result?.owner case final owner?) ...[
-        const SizedBox(height: 14),
-        _buildOwner(owner, result!),
-      ],
-      const SizedBox(height: 12),
-      Text(
-        [
-          if (result != null)
-            'Вгадали ${result.correctCount} з ${result.answeredCount}',
-          if (quiz.closesAt case final closesAt?)
-            'Нова загадка о ${DateFormat('HH:mm').format(closesAt)}',
-        ].join(' · '),
-        textAlign: TextAlign.center,
-        style: TTTextStyle.subtitle,
-      ),
     ];
   }
 
-  /// Два рядки пояснення або підсумку.
-  double get _textHeight => MediaQuery.textScalerOf(context).scale(14) * 2.9;
+  /// Світліший за звичайний підпис: правила й час мають читатися.
+  static final _noteStyle = TTTextStyle.caption.copyWith(
+    fontSize: 15,
+    color: TTColors.text.withValues(alpha: 0.7),
+  );
 
-  /// 4:3, але фото й усі варіанти мають вміститися без прокрутки.
-  double _photoHeight(QuizDto quiz, BoxConstraints constraints) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final option = math.max(_optionMinHeight, scaler.scale(17) * 1.3 + 24);
-    final rest = 8 + 12 + _textHeight + quiz.options.length * (_gap + option);
+  double get _titleHeight => MediaQuery.textScalerOf(context).scale(56);
+
+  /// 4:3 на всю ширину, але всі варіанти мають вміститися без прокрутки.
+  double _photoHeight(BoxConstraints constraints) {
+    final width = constraints.maxWidth;
     final available = constraints.maxHeight -
         MediaQuery.paddingOf(context).bottom -
-        rest -
+        _titleHeight -
+        QuizOptions.heightOf(context, width - _side * 2) -
+        _gap * 2 -
         8;
-    return math.max(
-      _minPhotoHeight,
-      math.min((constraints.maxWidth - 32) * 3 / 4, available),
-    );
+    return math.max(_minPhotoHeight, math.min(width * 3 / 4, available));
   }
 
   Widget _buildPhoto(QuizDto quiz, double height) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        height: height,
-        color: Colors.black,
-        child: switch (_photo) {
-          _Photo.loading => const TTLoading(),
-          _Photo.failed => Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Фото не завантажилось',
-                      textAlign: TextAlign.center,
-                      style: TTTextStyle.subtitle,
-                    ),
-                    const SizedBox(height: 12),
-                    QuizButton(
-                      text: 'Завантажити ще раз',
-                      onPressed: _retryPhoto,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          _Photo.ready => GestureDetector(
-              onTap: quiz.result == null
-                  ? null
-                  : () => FullImageViewer.show(context, quiz.imageUrl),
-              child: Image(
-                image: widget.photoProvider(quiz.imageUrl),
-                fit: BoxFit.contain,
-                width: double.infinity,
-                gaplessPlayback: true,
-                semanticLabel: 'Фото авто',
-              ),
-            ),
-        },
-      ),
-    );
-  }
-
-  Widget _buildRules(QuizDto quiz) => Text(
-        'Одна спроба на день. Перша правильна відповідь – '
-        // Нерозривний пробіл: «3 бали» лишається в одному рядку.
-        '${quizPoints(quiz.pointsFirst).replaceAll(' ', '\u00A0')}, '
-        'решта по ${quiz.pointsCorrect}',
-        textAlign: TextAlign.center,
-        style: TTTextStyle.subtitle,
-      );
-
-  Widget _buildSummary(QuizResultDto result) {
-    final text = !result.isCorrect
-        ? 'Не цього разу, але серія триває'
-        : '${result.isFirst ? 'Найшвидша відповідь!' : 'Правильно!'} '
-            '+${quizPoints(result.points)}';
-    return Semantics(
-      liveRegion: true,
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TTTextStyle.title18.copyWith(
-          color: result.isCorrect ? TTColors.success : null,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOption(QuizOptionDto option, QuizDto quiz) {
-    final result = quiz.result;
-    final isSelected = option.id == (result?.selectedUserId ?? _selectedId);
-    // Власника могли видалити; тоді правильний варіант відомий, лише якщо
-    // його обрали.
-    final isRight = result != null &&
-        (option.id == result.owner?.id || (isSelected && result.isCorrect));
-    final isWrong = result != null && isSelected && !result.isCorrect;
-    final color = isRight
-        ? TTColors.success
-        : isWrong
-            ? TTColors.danger
-            : null;
-    final canTap =
-        result == null && _selectedId == null && _photo == _Photo.ready;
-    final isDimmed = !canTap && !isSelected && color == null;
-
-    return Semantics(
-      button: true,
-      enabled: canTap,
-      hint: isRight
-          ? 'Правильна відповідь'
-          : isWrong
-              ? 'Неправильна відповідь'
-              : null,
-      child: Material(
-        color: color?.withValues(alpha: 0.17) ?? Colors.black.withValues(alpha: 0.3),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: color ??
-                (isSelected
-                    ? AccentColorCache.accentColor
-                    : TTColors.input_focused),
-          ),
-        ),
-        child: InkWell(
-          onTap: canTap ? () => _answer(option.id) : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _optionMinHeight),
+    return SizedBox(
+      height: height,
+      child: switch (_photo) {
+        _Photo.loading => const TTLoading(),
+        _Photo.failed => Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(width: 32),
-                  Expanded(
-                    child: Text(
-                      option.name,
-                      textAlign: TextAlign.center,
-                      style: TTTextStyle.title18.copyWith(
-                        fontSize: 17,
-                        color: isDimmed ? TTColors.text_secondary : null,
-                      ),
-                    ),
+                  Text(
+                    'Фото не завантажилось',
+                    textAlign: TextAlign.center,
+                    style: _noteStyle,
                   ),
-                  SizedBox(
-                    width: 32,
-                    child: color != null
-                        ? Icon(isRight ? Icons.check : Icons.close,
-                            color: color.withValues(alpha: 1))
-                        : isSelected && _isSending
-                            ? const TTLoading(size: 32)
-                            : null,
+                  const SizedBox(height: 12),
+                  QuizButton(
+                    text: 'Завантажити ще раз',
+                    onPressed: _retryPhoto,
                   ),
                 ],
               ),
             ),
           ),
+        _Photo.ready => GestureDetector(
+            onTap: quiz.result == null
+                ? null
+                : () => FullImageViewer.show(context, quiz.imageUrl),
+            child: Image(
+              image: widget.photoProvider(quiz.imageUrl),
+              fit: BoxFit.contain,
+              width: double.infinity,
+              gaplessPlayback: true,
+              semanticLabel: 'Фото авто',
+            ),
+          ),
+      },
+    );
+  }
+
+  /// Питання й правила, а після відповіді — результат і авто. Висота
+  /// однакова, щоб аватарки не стрибали.
+  Widget _buildTitle(QuizDto quiz) {
+    final result = quiz.result;
+    final (title, note) = result == null
+        ? (
+            'Чия це TT?',
+            'Одна спроба. Першому +${quiz.pointsFirst}, '
+                'решті +${quiz.pointsCorrect}',
+          )
+        : (
+            !result.isCorrect
+                ? 'Не вгадано'
+                : '${result.isFirst ? 'Найшвидша відповідь!' : 'Правильно!'} '
+                    '+${quizPoints(result.points)}',
+            [
+              result.carTitle,
+              result.licensePlate,
+              if (!result.isCorrect) 'серія триває',
+            ].where((s) => s != null && s.isNotEmpty).join(' · '),
+          );
+
+    return Container(
+      height: _titleHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Semantics(
+        liveRegion: result != null,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            children: [
+              Text(
+                title,
+                style: TTTextStyle.title.copyWith(
+                  fontSize: 26,
+                  height: 1.2,
+                  color: result?.isCorrect == true ? TTColors.success : null,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(note, style: _noteStyle),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildOwner(QuizUserDto owner, QuizResultDto result) {
-    final car = [result.carTitle, result.licensePlate]
-        .where((s) => s != null && s.isNotEmpty)
-        .join(' · ');
-    return QuizCard(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => Profile(id: owner.id)),
-      ),
-      child: Row(
+  /// Коли буде нова загадка і свій рахунок за місяць.
+  Widget _buildFooter(CarQuizDto data) {
+    final quiz = data.quiz;
+    final result = quiz?.result;
+    final me = data.me;
+    final note = [
+      if (result != null)
+        'Вгадали ${result.correctCount} з ${result.answeredCount}',
+      if (quiz?.closesAt case final closesAt?)
+        'нова загадка ${quizTimeLeft(closesAt, DateTime.now())}',
+    ].join(' · ');
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          16, _gap, 16, 16 + MediaQuery.paddingOf(context).bottom),
+      child: Column(
         children: [
-          UserAvatar(
-            name: owner.name,
-            imageUrl: owner.profileImage,
-            radius: 23,
-            enableTap: false,
-            uniqueKey: 'quiz-owner-${owner.id}',
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (note.isNotEmpty) ...[
+            Text(
+              note[0].toUpperCase() + note.substring(1),
+              textAlign: TextAlign.center,
+              style: _noteStyle,
+            ),
+            const SizedBox(height: 12),
+          ],
+          QuizCard(
+            onTap: () => showQuizStatsSheet(context),
+            child: Row(
               children: [
-                Text(owner.name,
-                    style: TTTextStyle.title18.copyWith(fontSize: 17)),
-                if (car.isNotEmpty) Text(car, style: TTTextStyle.subtitle),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                        text: quizPoints(me.points),
+                        style: TTTextStyle.title18.copyWith(fontSize: 16),
+                      ),
+                      TextSpan(
+                        text: me.place == null
+                            ? ' за місяць'
+                            : ' · ${me.place} місце за місяць',
+                      ),
+                    ]),
+                    style: _noteStyle,
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: TTColors.text_secondary),
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: AccentColorCache.accentColor),
         ],
       ),
     );

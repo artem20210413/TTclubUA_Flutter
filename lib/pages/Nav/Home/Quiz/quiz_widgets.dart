@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../Storage/Cache/AccentColorCache.dart';
 import '../../../../config/default.dart';
@@ -16,6 +17,22 @@ String quizCount(int n, String one, String few, String many) {
 }
 
 String quizPoints(int n) => quizCount(n, 'бал', 'бали', 'балів');
+String quizDays(int n) => quizCount(n, 'день', 'дні', 'днів');
+
+/// «через 2 год 19 хв». Коли годинник телефона явно хибний — час: «о 12:00».
+String quizTimeLeft(DateTime closesAt, DateTime now) {
+  final left = closesAt.difference(now);
+  if (left <= Duration.zero || left > const Duration(days: 1)) {
+    return 'о ${DateFormat('HH:mm').format(closesAt)}';
+  }
+  final minutes = (left.inSeconds / 60).ceil();
+  final hours = minutes ~/ 60;
+  return [
+    'через',
+    if (hours > 0) '$hours год',
+    if (minutes % 60 > 0) '${minutes % 60} хв',
+  ].join(' ');
+}
 
 /// Темна картка, як рядки на екрані «Інформація».
 class QuizCard extends StatelessWidget {
@@ -45,42 +62,6 @@ class QuizCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Кілька чисел з підписами в один рядок.
-class QuizNumbers extends StatelessWidget {
-  final List<(String value, String label)> items;
-
-  const QuizNumbers(this.items, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return QuizCard(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-      child: Row(
-        children: [
-          for (final (value, label) in items)
-            Expanded(
-              child: MergeSemantics(
-                child: Column(
-                  children: [
-                    _fit(Text(value, style: TTTextStyle.title)),
-                    const SizedBox(height: 2),
-                    _fit(Text(label, style: TTTextStyle.caption)),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Великий системний шрифт: зменшуємо замість переносу посеред слова.
-  Widget _fit(Widget child) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: FittedBox(fit: BoxFit.scaleDown, child: child),
-      );
 }
 
 /// Кнопка з контуром кольору акценту.
